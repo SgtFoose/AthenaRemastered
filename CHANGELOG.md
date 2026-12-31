@@ -11,6 +11,8 @@ For each release, include a `### BattlEye Status` subsection with one of:
 
 ### Changed
 - **The map no longer shows every unit by default.** Your own side is fully visible; units of other sides appear only while your side has spotted them. To get the old behaviour back, set "Show other sides" to "Always" in CBA Addon Options, or `ATH_visOthers = 0` in `description.ext`.
+- Shots, kills and waypoints follow the same rules, so they don't give away hidden units. A victim that was not on your map is called "Unknown unit" in the kill feed.
+- The game checks which units are visible every 2 seconds instead of every 5
 
 ### Added
 - Fog of war: choose for your own side and for the other sides when units appear: always, when spotted (live or last known position), within a range, when spotted or within a range, or never. Full guide with examples: `docs/MISSION_SETTINGS.md`

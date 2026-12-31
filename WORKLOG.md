@@ -4,6 +4,16 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — docs: README with fog of war changelog and instructions
+- Owner request: a detailed changelog and instructions in the README of `feat/fog-of-war`.
+- `README.md`: new section "Next Version: Fog of War" (status, changelog, installing the test build, settings and modes, `description.ext` example, what to test). v1.2.1 is now a full list instead of one paragraph.
+- Developer steps corrected:
+  - the DLL has to be unpacked and the PBO packed first (neither is in the repository), and `-noBE` was missing
+  - `launch.ps1` needs a first build and closes every `dotnet` process
+  - the publish steps no longer ask for `athena.fixed.pbo`; v1.2.1 shipped only `athena.pbo`
+- `CHANGELOG.md` (Unreleased): added the shots/kills/waypoints rules and the 2-second check.
+- Validation: 48 relative links and anchors, 0 broken; the unpack and pack commands ran in a scratch copy (31 files packed). Not run: the resulting mod in Arma.
+
 ### 2026-12-31 — Fog of war test build 2: "spotted by" and detection threshold
 - **Why:** GitHub issue #16 asks for detection by the player's **side** (`side player knowsAbout _unit >= 1.5`, "or a configurable threshold"). Test build 1 used the player's group at 0.5. The owner approved both settings and replacing the draft release of build 1.
 - **New settings** (mission param or CBA, like the others):
