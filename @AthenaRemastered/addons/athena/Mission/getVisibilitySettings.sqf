@@ -16,7 +16,8 @@
 //
 // Parameters: none
 // Returns: ARRAY [visOwn, visOthers, visRange (m), visMemory (s),
-//                 showWest, showEast, showGuer, showCiv (BOOLs)]
+//                 showWest, showEast, showGuer, showCiv (BOOLs),
+//                 spottedBy (0 = whole side, 1 = own group), threshold (0..4)]
 // Side effects: none
 
 // Reads one setting as a number. CBA checkboxes are BOOLs, mission params are numbers.
@@ -37,6 +38,13 @@ private _read = {
 private _visOwn    = ((round (["ATH_visOwn", 0] call _read)) max 0) min 5;
 private _visOthers = ((round (["ATH_visOthers", 1] call _read)) max 0) min 5;
 
+// Minimum knowsAbout value (engine scale 0..4) that counts as "spotted". Mission
+// parameters are meant for whole numbers, so anything above 4 is read as tenths:
+// 15 = 1.5. Default 1.5 as proposed in GitHub issue #16.
+private _threshold = ["ATH_visThreshold", 1.5] call _read;
+if (_threshold > 4) then { _threshold = _threshold / 10; };
+_threshold = (_threshold max 0) min 4;
+
 [
         _visOwn,
         _visOthers,
@@ -45,5 +53,7 @@ private _visOthers = ((round (["ATH_visOthers", 1] call _read)) max 0) min 5;
         (["ATH_showWest", 1] call _read) > 0,
         (["ATH_showEast", 1] call _read) > 0,
         (["ATH_showGuer", 1] call _read) > 0,
-        (["ATH_showCiv", 1] call _read) > 0
+        (["ATH_showCiv", 1] call _read) > 0,
+        [0, 1] select ((["ATH_visSpottedBy", 0] call _read) > 0),
+        _threshold
 ]

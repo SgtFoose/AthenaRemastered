@@ -4,6 +4,24 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — Fog of war test build 2: "spotted by" and detection threshold
+- **Why:** GitHub issue #16 asks for detection by the player's **side** (`side player knowsAbout _unit >= 1.5`, "or a configurable threshold"). Test build 1 used the player's group at 0.5. The owner approved both settings and replacing the draft release of build 1.
+- **New settings** (mission param or CBA, like the others):
+  - `ATH_visSpottedBy`: 0 = whole side (new default), 1 = own group
+  - `ATH_visThreshold`: `knowsAbout` 0..4, default 1.5. Replaces the script variable `ATHENA_SPOTTED_MIN`.
+- Mission parameters: values above 4 are read as tenths (15 = 1.5), because `values[]` only takes whole numbers in Arma 3 (search summary of https://community.bistudio.com/wiki/param1, not tried in game).
+- Units of the **own** side are always judged by the own group. Assumption: a side always knows its own units, so "spotted by my side" would show them all.
+- `filterVisible.sqf`: knowledge = the higher of `player knowsAbout` and `side knowsAbout`. For "last known position" the other groups are represented by their leaders only, to limit the cost per pass. `ATHENA_VISDBG` now logs `groupKnows`, `sideKnows`, the threshold and `bySide`.
+- `put settings` has two more values, [7] and [8] (`sendSettings.sqf`, `GameController.cs`, `GameState.cs`, `useAthenaHub.ts`). The VISIBILITY block names who has to spot and shows the threshold.
+- Docs updated: `MISSION_SETTINGS.md`, `USER_GUIDE.md`, `CHANGELOG.md`, `CLAUDE.md`, `workshop_description.txt` (7527 characters), release notes renamed to `.github/release-notes-fog-of-war-test-2.md`.
+- Reply posted on issue #16 as `SgtFoose` (owner's request): explains the v1.2.1 bug and that a test build is coming.
+- **Validation on the dev laptop:**
+  - `dotnet build` Release 0 warnings, 0 errors; `tsc -b` OK; `eslint` the same 2 known errors in `App.tsx`
+  - replay 11/11 passed; `settings` with 3, 7 and 9 values checked over SignalR
+  - 40 relative doc links, 0 broken; SQF bracket check 31 files OK
+  - **The SQF has still not run in Arma.**
+- **To verify in game**, on top of the list in the entry below: whether 1.5 feels right, and whether `side knowsAbout` is complete on a multiplayer client.
+
 ### 2026-12-31 — docs: user guide on GitHub + fog of war test build 1
 - Owner approved the commit and a test build, and asked for detailed, up-to-date user instructions on GitHub.
 - New `docs/USER_GUIDE.md`: install (Workshop / zip), start, tablets, first export, controls, fog of war, updating, test builds, troubleshooting, reporting. Controls checked against the code.
@@ -13,7 +31,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
   - the zoom slider is on the right, and only groups in ORBAT are clickable
   - the "Next Release Preview" still pointed to v1.1.6 (removed)
 - `.github/release-notes-fog-of-war-test-1.md`: notes for the test build (what's new, install, what to test, how to report).
-- GitHub issue #16 (opened 2026-12-30) asks for the same feature. It proposes the knowledge of the whole **side** at `knowsAbout >= 1.5`; this build uses the player's **group** at 0.5. To decide after the live test.
+- GitHub issue #16 (opened 2026-12-30) asks for the same feature. It proposes the knowledge of the whole **side** at `knowsAbout >= 1.5`; this build uses the player's **group** at 0.5. (Settled in test build 2, see above.)
 - The active `gh` account on this laptop was not `SgtFoose`; every call uses the `SgtFoose` login explicitly.
 - Validation: all relative links and anchors in `README.md` and both guides resolve.
 - **Test package** `C:\AthenaRemastered-test\fog-of-war-test-1\AthenaRemastered-fog-of-war-test-1.zip` (51.9 MB, SHA256 `1E6D1E1A…3C3D73`), built from `f66a0ec` with `publish.ps1` + `pack-pbo.ps1`:
@@ -24,7 +42,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 - Branch pushed; GitHub **draft** pre-release `fog-of-war-test-1` on `f66a0ec` with the zip. Not public until the owner publishes it. No Workshop update.
 
 ### 2026-12-31 — Fog of war: configurable unit visibility (branch `feat/fog-of-war`)
-- **Request:** a Workshop player on EAST wants to see only the EAST and GUER units they are aware of, asks how `description.ext` hides sides, and suggests a fog of war mode via mission params, CBA or the web UI.
+- **Request:** GitHub issue #16 (source confirmed by the owner afterwards; first logged as a Workshop request). The player is on EAST and wants to see only the EAST and GUER units they are aware of, asks how `description.ext` hides sides, and suggests a fog of war mode via mission params, CBA or the web UI.
 - Checked against GitHub first (owner's question): the working tree equalled `main` `e2590cc`; only the local `main` pointer was 2 commits behind, now fast-forwarded.
 - **Findings in v1.2.1:**
   - `ATH_showEast/Guer/Civ` only disabled the ORBAT tab (`serverSettings` is used in `Sidebar.tsx` only); the units stayed on the map
@@ -47,7 +65,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
   - replayed `put` calls against a temporary server (port 5055, own cache folder): 11/11 checks passed (a unit survives 2 missed frames, is gone after 3 with its vehicle, group and laze, and returns when spotted again); `settings` with 3 and 7 values and the kill name checked over SignalR
   - headless Edge screenshot: the VISIBILITY block shows the right text
   - SQF: only a bracket/string balance check (31 files OK). **The SQF has not run in Arma yet.**
-- **To verify in game** (the Bohemia wiki blocks automated reading, so these rest on search summaries): `targetKnowledge` last-seen values, the `ATHENA_SPOTTED_MIN` threshold (0.5 is a starting value), whether distant own-side units count as known, multiplayer with another player as group leader, `disableRemoteSensors`, and a server with CBA but without Athena. Tuning aid: `ATHENA_DEBUG_VIS` → `ATHENA_VISDBG` lines in the RPT.
+- **To verify in game** (the Bohemia wiki blocks automated reading, so these rest on search summaries): `targetKnowledge` last-seen values, the detection threshold (`ATH_visThreshold` since test build 2), whether distant own-side units count as known, multiplayer with another player as group leader, `disableRemoteSensors`, and a server with CBA but without Athena. Tuning aid: `ATHENA_DEBUG_VIS` → `ATHENA_VISDBG` lines in the RPT.
 
 ### 2026-11-22 — release: v1.2.1 published (GitHub + Steam Workshop)
 - PR #14 merged (`9d774cf`).

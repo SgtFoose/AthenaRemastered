@@ -31,8 +31,14 @@ private _modeNames = [
         ["Show own side", "When units of your own side appear on the Athena map. Your own group is always visible."],
         _category, [+_modes, +_modeNames, 0], _isGlobal] call CBA_fnc_addSetting;
 ["ATH_visOthers", "LIST",
-        ["Show other sides", "When units of all other sides appear on the Athena map. Spotted = known to your group."],
+        ["Show other sides", "When units of all other sides appear on the Athena map. For who has to spot them, see Spotted by."],
         _category, [+_modes, +_modeNames, 1], _isGlobal] call CBA_fnc_addSetting;
+["ATH_visSpottedBy", "LIST",
+        ["Spotted by", "Who has to spot units of other sides. Units of your own side always count as spotted by your group."],
+        _category, [[0, 1], ["My whole side", "Only my group"], 0], _isGlobal] call CBA_fnc_addSetting;
+["ATH_visThreshold", "SLIDER",
+        ["Spotted: detection threshold", "How well a unit must be known (Arma's knowsAbout scale, 0 to 4). Higher = harder to spot."],
+        _category, [0, 4, 1.5, 1], _isGlobal] call CBA_fnc_addSetting;
 ["ATH_visRange", "SLIDER",
         ["Range (m)", "Distance for the modes that use a range."],
         _category, [0, 10000, 1000, 0], _isGlobal] call CBA_fnc_addSetting;

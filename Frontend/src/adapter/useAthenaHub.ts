@@ -17,6 +17,10 @@ export interface ArServerSettings extends ServerSettings {
   visOthers: number;
   /** Distance in metres for the range modes. */
   visRange: number;
+  /** Who has to spot units of other sides: 0 = the player's whole side, 1 = only the own group. */
+  visSpottedBy: number;
+  /** Minimum Arma `knowsAbout` value (0..4) that counts as spotted. */
+  visThreshold: number;
 }
 
 const HUB_URL = `${API_BASE}/hub`;
@@ -69,7 +73,7 @@ export function useAthenHub() {
   const [locations, setLocations]         = useState<MapLocation[]>([]);
   const [structures, setStructures]       = useState<MapStructure[]>([]);
   const [elevations, setElevations]       = useState<ElevationsData | null>(null);
-  const [serverSettings, setServerSettings] = useState<ArServerSettings>({ showWest: true, showEast: true, showGuer: true, showCiv: true, visOwn: 0, visOthers: 0, visRange: 0 });
+  const [serverSettings, setServerSettings] = useState<ArServerSettings>({ showWest: true, showEast: true, showGuer: true, showCiv: true, visOwn: 0, visOthers: 0, visRange: 0, visSpottedBy: 0, visThreshold: 0 });
   const [exportStatus, setExportStatus]     = useState<ExportStatus>({ phase: 'idle', roadCount: 0, roadsComplete: false, treeCount: 0, treesComplete: false, forestCount: 0, forestsComplete: false, locationCount: 0, locationsComplete: false, structureCount: 0, structuresComplete: false, elevationCount: 0, elevationsComplete: false });
 
   // Clear all geometry and event state when the world changes

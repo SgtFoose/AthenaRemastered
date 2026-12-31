@@ -106,9 +106,10 @@ The key file is also available in the mod's Workshop folder after subscribing.
 
 [h2]Fog of War[/h2]
 
-By default you see your whole own side, and other sides only when your group has spotted them. Change this in [b]CBA Addon Options[/b] (CBA_A3 is optional) or, as a mission maker, in [b]description.ext[/b]:
+By default you see your whole own side, and other sides only when your side has spotted them. Change this in [b]CBA Addon Options[/b] (CBA_A3 is optional) or, as a mission maker, in [b]description.ext[/b]:
 [list]
 [*] [b]ATH_visOwn[/b] / [b]ATH_visOthers[/b]: 0 always, 1 spotted (live), 2 spotted (last known position), 3 within range, 4 spotted or within range, 5 never
+[*] [b]ATH_visSpottedBy[/b]: 0 your whole side, 1 only your group
 [*] [b]ATH_showWest / East / Guer / Civ[/b]: 0 hides that side completely
 [/list]
 

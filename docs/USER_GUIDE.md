@@ -118,13 +118,14 @@ The export is saved in `Documents\AthenaRemastered\MapCache` and used again next
 
 > New after v1.2.1. In v1.2.1 and older, the map always shows every unit.
 
-Without any settings, you see your whole own side. Units of other sides only appear **when your group has spotted them**. Shots, kills and waypoints follow the same rules, so they don't give away hidden units.
+Without any settings, you see your whole own side. Units of other sides only appear **when your side has spotted them**. Shots, kills and waypoints follow the same rules, so they don't give away hidden units.
 
 **To change it in the game (needs CBA_A3):**
 
 1. Open **Addon Options** (CBA adds it to the options in the pause menu) and choose **Athena Remastered**.
 2. Set **Show own side** and **Show other sides**: always, when spotted (live), when spotted (last known position), within range, when spotted or within range, or never.
-3. The map follows within a few seconds. Check the **VISIBILITY** block in the browser.
+3. **Spotted by** decides who has to spot the enemy: your whole side or only your group. **Detection threshold** decides how easily a unit counts as spotted (default 1.5; higher is harder).
+4. The map follows within a few seconds. Check the **VISIBILITY** block in the browser.
 
 In multiplayer, the server's values apply to everyone.
 

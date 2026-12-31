@@ -15,8 +15,9 @@
 //   [0] showEast, [1] showGuer, [2] showCiv  (BOOL as text; all that v1.2.1 sent)
 //   [3] visOwn, [4] visOthers  (mode 0..5; -1 = units hand-picked by a mission script)
 //   [5] visRange (m), [6] showWest
+//   [7] spottedBy (0 = whole side, 1 = own group), [8] threshold (knowsAbout, 0..4)
 
-([] call ATH_fnc_VisibilitySettings) params ["_visOwn", "_visOthers", "_visRange", "_visMemory", "_showWest", "_showEast", "_showGuer", "_showCiv"];
+([] call ATH_fnc_VisibilitySettings) params ["_visOwn", "_visOthers", "_visRange", "_visMemory", "_showWest", "_showEast", "_showGuer", "_showCiv", "_spottedBy", "_threshold"];
 
 if ((player getVariable ["ATHENA_SCOPE", 1]) == 64) then {
         _visOwn = -1;
@@ -39,7 +40,9 @@ private _values = [
         _visOwn,
         _visOthers,
         _visRange,
-        str ([west, _showWest] call _isShown)
+        str ([west, _showWest] call _isShown),
+        _spottedBy,
+        _threshold
 ];
 
 if (_values isEqualTo (missionNamespace getVariable ["ATH_lastSentSettings", []])) exitWith {};

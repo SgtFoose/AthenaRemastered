@@ -90,7 +90,7 @@ Arma 3  →  C++ Extension (callExtension)  →  Backend REST API (POST /api/gam
 ## Server Settings
 - Settings come from Arma mission params or CBA Addon Options (not browser-configurable); see `docs/MISSION_SETTINGS.md`
 - Flow: `description.ext` / CBA → SQF `ATH_fnc_VisibilitySettings` → units filtered in game; DLL `put settings` → Backend → SignalR → browsers (read-only)
-- Model: `ServerSettings { showWest, showEast, showGuer, showCiv, visOwn, visOthers, visRange }`
+- Model: `ServerSettings { showWest, showEast, showGuer, showCiv, visOwn, visOthers, visRange, visSpottedBy, visThreshold }`
 
 ## Steam Workshop
 - **Workshop ID**: 3687225607

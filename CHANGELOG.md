@@ -10,10 +10,11 @@ For each release, include a `### BattlEye Status` subsection with one of:
 ## [Unreleased]
 
 ### Changed
-- **The map no longer shows every unit by default.** Your own side is fully visible; units of other sides appear only while your group has spotted them. To get the old behaviour back, set "Show other sides" to "Always" in CBA Addon Options, or `ATH_visOthers = 0` in `description.ext`.
+- **The map no longer shows every unit by default.** Your own side is fully visible; units of other sides appear only while your side has spotted them. To get the old behaviour back, set "Show other sides" to "Always" in CBA Addon Options, or `ATH_visOthers = 0` in `description.ext`.
 
 ### Added
 - Fog of war: choose for your own side and for the other sides when units appear: always, when spotted (live or last known position), within a range, when spotted or within a range, or never. Full guide with examples: `docs/MISSION_SETTINGS.md`
+- Choose who has to spot the enemy (your whole side or only your group) and the detection threshold (`knowsAbout`, default 1.5)
 - The settings are also available in CBA Addon Options. CBA_A3 stays optional.
 - `ATH_showWest` parameter, next to the existing EAST, GUER and CIV ones
 - A read-only VISIBILITY block in the right sidebar shows which rules are active

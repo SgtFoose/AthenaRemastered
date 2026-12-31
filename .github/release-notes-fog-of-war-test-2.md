@@ -1,13 +1,14 @@
-# Fog of war test build 1
+# Fog of war test build 2
 
 **This is a test build. The new in-game part has not been tested in Arma yet, so expect bugs.** If you just want to play, use [v1.2.1](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.2.1) or the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607).
 
-Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16) and on the Steam Workshop: only see the units you are aware of.
+Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16): only see the units you are aware of.
 
 ## What's new
 
-- **The map no longer shows every unit by default.** You see your whole own side. Units of other sides appear only when your group has spotted them.
+- **The map no longer shows every unit by default.** You see your whole own side. Units of other sides appear only when your side has spotted them.
 - You choose, for your own side and for the other sides: always, when spotted (live or last known position), within range, when spotted or within range, or never.
+- You choose who has to spot the enemy (your whole side or only your group) and how easily (detection threshold on Arma's `knowsAbout` scale, default 1.5).
 - Set it in **CBA Addon Options** (CBA_A3 is optional) or in `description.ext`.
 - `ATH_showEast`, `ATH_showGuer` and `ATH_showCiv` now really hide that side on the map. Before, they only disabled its ORBAT tab. `ATH_showWest` is new.
 - The right panel shows the active rules under **VISIBILITY**.
@@ -27,16 +28,17 @@ Check that the bottom of the left panel shows `v1.2.1-test (__SHA__)`.
 
 The addon is **not signed**: use it in singleplayer or on your own LAN, not on servers that check signatures.
 
-Full instructions: [user guide](https://github.com/SgtFoose/AthenaRemastered/blob/fog-of-war-test-1/docs/USER_GUIDE.md) · [all settings, with `description.ext` examples](https://github.com/SgtFoose/AthenaRemastered/blob/fog-of-war-test-1/docs/MISSION_SETTINGS.md)
+Full instructions: [user guide](https://github.com/SgtFoose/AthenaRemastered/blob/fog-of-war-test-2/docs/USER_GUIDE.md) · [all settings, with `description.ext` examples](https://github.com/SgtFoose/AthenaRemastered/blob/fog-of-war-test-2/docs/MISSION_SETTINGS.md)
 
 ## What to test
 
 1. Start a mission with enemies far away. They should not be on the map.
-2. Spot one. It should appear within a few seconds.
+2. Spot one. It should appear within a few seconds. Too early or too late? Try another detection threshold.
 3. Break contact. When does it disappear? Is that too soon or too late?
-4. Try "last known position": the marker should stay where you last saw the unit, then disappear after 2 minutes.
-5. Try "when spotted" for your own side. Do nearby friendly groups appear, and distant ones not?
-6. Multiplayer: does it also work when another player leads your group?
+4. Let another group of your side spot an enemy. It should appear for you too, unless **Spotted by** is set to only your group.
+5. Try "last known position": the marker should stay where you last saw the unit, then disappear after 2 minutes.
+6. Try "when spotted" for your own side. Do nearby friendly groups appear, and distant ones not?
+7. Multiplayer: does it also work when another player leads your group, and for enemies spotted by other players on your side?
 
 ## Report back
 

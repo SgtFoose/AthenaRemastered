@@ -198,7 +198,8 @@ public class GameController : ControllerBase
 
             // Server admin settings (sent from Arma mission params via DLL)
             case "settings":
-                // args: showEast, showGuer, showCiv, visOwn, visOthers, visRange, showWest
+                // args: showEast, showGuer, showCiv, visOwn, visOthers, visRange, showWest,
+                //       visSpottedBy, visThreshold
                 // Addons up to v1.2.1 send only the first three and don't filter units:
                 // the missing modes read as 0 (always visible), and WEST counts as shown.
                 var settings = new ServerSettings
@@ -210,10 +211,12 @@ public class GameController : ControllerBase
                     VisOthers = (int)D(4),
                     VisRange  = D(5),
                     ShowWest  = args.Count <= 6 || B(6),
+                    VisSpottedBy = (int)D(7),
+                    VisThreshold = D(8),
                 };
-                _log.LogInformation("Server settings updated: west={West} east={East} guer={Guer} civ={Civ} own={Own} others={Others} range={Range}",
+                _log.LogInformation("Server settings updated: west={West} east={East} guer={Guer} civ={Civ} own={Own} others={Others} range={Range} spottedBy={SpottedBy} threshold={Threshold}",
                     settings.ShowWest, settings.ShowEast, settings.ShowGuer, settings.ShowCiv,
-                    settings.VisOwn, settings.VisOthers, settings.VisRange);
+                    settings.VisOwn, settings.VisOthers, settings.VisRange, settings.VisSpottedBy, settings.VisThreshold);
                 _state.UpdateSettings(settings);
                 break;
 

@@ -310,6 +310,10 @@ public class ServerSettings
     public int VisOthers     { get; set; }
     /// <summary>Distance in metres for modes 3 and 4.</summary>
     public double VisRange   { get; set; }
+    /// <summary>Who has to spot units of other sides: 0 = the player's whole side, 1 = only the own group.</summary>
+    public int VisSpottedBy  { get; set; }
+    /// <summary>Minimum Arma <c>knowsAbout</c> value (0..4) that counts as spotted.</summary>
+    public double VisThreshold { get; set; }
 }
 
 // ── Export status (tracks ongoing world-data export progress) ─────────────────

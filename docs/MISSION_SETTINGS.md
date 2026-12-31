@@ -4,7 +4,7 @@ For mission makers and players who want to control which units appear on the Ath
 
 Hidden units are filtered inside Arma. They are never sent to the Athena server, so no browser or tablet can show them.
 
-> **Changed in the version after 1.2.1:** without any settings, the map shows your own side completely and other sides **only when your group has spotted them**. To see everything again, set `ATH_visOthers` to `0`.
+> **Changed in the version after 1.2.1:** without any settings, the map shows your own side completely and other sides **only when your side has spotted them**. To see everything again, set `ATH_visOthers` to `0`.
 
 ## Where to set it
 
@@ -21,6 +21,8 @@ CBA is optional. The browser shows the active settings under **VISIBILITY** but 
 |---|---|---|
 | `ATH_visOwn` | Mode for your own side | `0` |
 | `ATH_visOthers` | Mode for all other sides, including friendly GUER and civilians | `1` |
+| `ATH_visSpottedBy` | Who has to spot units of other sides: `0` = your whole side, `1` = only your group | `0` |
+| `ATH_visThreshold` | How well a unit must be known before it counts as spotted: Arma's `knowsAbout` scale, 0 to 4. Higher = harder to spot. As a mission parameter, use tenths: `15` = 1.5 | `1.5` |
 | `ATH_visRange` | Distance in metres for modes 3 and 4 | `1000` |
 | `ATH_visMemory` | Mode 2: seconds a marker stays after contact is lost | `120` |
 | `ATH_showWest`, `ATH_showEast`, `ATH_showGuer`, `ATH_showCiv` | `0` = never show this side | `1` |
@@ -28,7 +30,7 @@ CBA is optional. The browser shows the active settings under **VISIBILITY** but 
 | Mode | A unit is shown... |
 |---|---|
 | `0` | always |
-| `1` | while your group knows about it, at its live position |
+| `1` | while it is spotted, at its live position |
 | `2` | at its live position while in sight, then at its last known position until `ATH_visMemory` runs out |
 | `3` | within `ATH_visRange` metres of you |
 | `4` | when mode 1 or mode 3 applies |
@@ -38,11 +40,14 @@ Good to know:
 
 - You, your own group and everyone in your vehicle are always shown.
 - The `ATH_show...` switches never hide your **own** side.
-- "Spotted" uses Arma's own knowledge: what the game thinks your group knows, including what your AI group members see.
+- "Spotted" uses Arma's own knowledge (`knowsAbout`): what the game thinks your side or group knows, including what AI units see.
+- Units of your **own** side always count as spotted by your group, whatever `ATH_visSpottedBy` says. A side knows its own units, so otherwise they would all be shown.
 - Shots, kills and waypoints of hidden units are not shown either. For a side with a mode other than `0`, waypoints are only shown for your own group.
-- When you kill a unit you had not spotted, the kill feed says "Unknown unit".
+- When you kill a unit that was not on your map, the kill feed says "Unknown unit".
 
 ## Example: play EAST, see only the EAST and GUER units you are aware of
+
+Here "aware of" means known to your own group. Set `ATH_visSpottedBy` to `0` to also see what the rest of your side has spotted.
 
 Put this in `description.ext` in your mission folder. If the file already has a `class Params`, add the inner classes to it; a second `class Params` causes an error.
 
@@ -63,6 +68,13 @@ class Params
         texts[] = {"Always", "Spotted (live)", "Spotted (last known position)", "Within range", "Spotted or within range", "Never"};
         default = 1;
     };
+    class ATH_visSpottedBy
+    {
+        title = "Athena: other sides spotted by";
+        values[] = {0, 1};
+        texts[] = {"My whole side", "Only my group"};
+        default = 1;
+    };
     class ATH_showWest
     {
         title = "Athena: allow WEST on the map";
@@ -78,6 +90,13 @@ In multiplayer the admin can change these in the lobby under *Parameters*. In si
 The other settings work the same way:
 
 ```cpp
+    class ATH_visThreshold
+    {
+        title = "Athena: detection threshold";
+        values[] = {5, 10, 15, 20, 30, 40}; // above 4 = tenths: 15 is 1.5
+        texts[] = {"0.5", "1.0", "1.5 (default)", "2.0", "3.0", "4.0"};
+        default = 15;
+    };
     class ATH_visRange
     {
         title = "Athena: range (m)";
@@ -99,6 +118,7 @@ The other settings work the same way:
 | Goal | Settings |
 |---|---|
 | Everything visible, as in 1.2.1 and older | `ATH_visOthers = 0` |
+| Stricter: only what your own group sees clearly | `ATH_visSpottedBy = 1`, `ATH_visThreshold = 25` |
 | Realistic: contacts stay where you last saw them for 5 minutes | `ATH_visOthers = 2`, `ATH_visMemory = 300` |
 | Only friendly forces | `ATH_visOthers = 5` |
 | Only your own group | `ATH_visOwn = 5`, `ATH_visOthers = 5` |
@@ -108,5 +128,4 @@ The other settings work the same way:
 
 - Without CBA, a mission script can set the same names: `missionNamespace setVariable ["ATH_visOthers", 2];`. Changes apply within a few seconds.
 - `player setVariable ["ATHENA_SCOPE", 64];` turns the filter off and shows exactly the units you put in the player variable `ATHENA_SCOPE_UNITS`.
-- `missionNamespace setVariable ["ATHENA_SPOTTED_MIN", 1.5];` makes "spotted" stricter (Arma's `knowsAbout` scale, 0 to 4; default 0.5).
 - `missionNamespace setVariable ["ATHENA_DEBUG_VIS", true];` writes one `ATHENA_VISDBG` line per unit to the RPT log every 2 seconds. Only use it for testing.
