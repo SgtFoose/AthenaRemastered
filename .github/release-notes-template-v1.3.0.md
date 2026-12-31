@@ -7,6 +7,9 @@ Fog of war: you decide which units appear on the map.
 ![The Athena Remastered visibility settings in CBA Addon Options](https://raw.githubusercontent.com/SgtFoose/AthenaRemastered/main/Images/Athena%20Remastered%20v1.3.0%20Fog%20of%20War%20Settings.jpg)
 *The settings in CBA Addon Options, on the SERVER tab. Two values are an example, not the default: GUER is shown within range, and last known positions are kept for 30 seconds.*
 
+![Athena Remastered map of Stratis with vehicles of all four sides and the VISIBILITY block set to always](https://raw.githubusercontent.com/SgtFoose/AthenaRemastered/main/Images/Athena%20Remastered%20v1.3.0%20All%20Sides%20Visible.jpg)
+*The map of Stratis with Show other sides on Always: WEST in blue, EAST in red, GUER in green and CIV in purple. The VISIBILITY block on the right shows the active rules.*
+
 ## What's new in v1.3.0
 
 - **Choose when units appear**, separately for your own side and for the others: always, when spotted (live or last known position), within a range, when spotted or within a range, or never

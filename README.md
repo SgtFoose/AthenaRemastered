@@ -32,6 +32,11 @@ You decide which units appear on the map. Until now the map showed every unit in
 </p>
 <p align="center"><em>The settings in CBA Addon Options, on the SERVER tab. Two values are an example, not the default: GUER is shown within range, and last known positions are kept for 30 seconds.</em></p>
 
+<p align="center">
+  <img src="Images/Athena%20Remastered%20v1.3.0%20All%20Sides%20Visible.jpg" alt="Athena Remastered map of Stratis with vehicles of all four sides and the VISIBILITY block set to always" width="760">
+</p>
+<p align="center"><em>The map of Stratis with <strong>Show other sides</strong> on <strong>Always</strong>: WEST in blue, EAST in red, GUER in green and CIV in purple. The VISIBILITY block on the right shows the active rules.</em></p>
+
 **[Download v1.3.0](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.3.0)** · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607) · [Change the settings](#change-what-you-see) · [Do I need CBA_A3?](#with-or-without-cba_a3) · [Example for `description.ext`](#example-for-mission-makers)
 
 **Changed**
