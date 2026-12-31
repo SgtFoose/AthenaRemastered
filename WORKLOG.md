@@ -4,6 +4,18 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — docs: Migration Status corrected (branch `docs/migration-status`, from `main`)
+- Owner request: work on "Migration Status" for `main`. Read as the README section, not as a request to build a DLL-free Athena Remastered.
+- **Finding:** the README announced an "in-progress" move to a DLL-free pipeline in four places, and "How It Works" described that pipeline as if it existed. It does not:
+  - no migration code on any branch; the exporters in `@AthenaRemastered/addons/athena` all use `callExtension`
+  - the DLL-free proof of concept (`fe3c75d`, 2026-04-02) was reverted on 2026-04-05 (`f3798c7`); that work continues as Athena Web 2
+  - since 2026-11-22 the two are separate products, with the DLL features only in Athena Remastered
+- Owner's explanation, now the core of the section: Athena Web 2 needs no DLL of its own because it depends on Bus's original Athena mod, whose DLL is approved by BattlEye. (Approval status from the owner; not checked separately.)
+- `README.md`: Migration Status now says this and compares the two apps; "How It Works", the BattlEye note and Troubleshooting describe the DLL path only.
+- `docs/BATTLEYE_REGISTRATION_AND_RELEASE.md`: the DLL-free release mode and its checks removed; the DLL gate is unchanged.
+- **Open question for the owner:** `CHANGELOG.md` says for v1.1.5 that this DLL (`3DE7F325…`) was submitted to BattlEye, but every version after that says "Not Submitted" for the same file. The README only says the DLL is not approved. Changelog left as is.
+- Validation: relative links and anchors in the changed docs, 0 broken. Text only, nothing to build.
+
 ### 2026-11-22 — release: v1.2.1 published (GitHub + Steam Workshop)
 - PR #14 merged (`9d774cf`).
 - Signing: the first `.bisign` the owner brought (16:34) was the v1.2.0 signature, older than the v1.2.1 PBO (20:01), so it was caught by its timestamp. After re-signing: `.bisign` 20:15. PBO hash on the stick = the release build.
