@@ -7,6 +7,10 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 ### 2026-12-31 — Fog of war test build 3: contents and release notes
 
 - Owner request: put test build 3 on GitHub as a new draft pre-release next to build 2. Contents: the entry below. Notes: `.github/release-notes-fog-of-war-test-3.md`.
+- **Package** `C:\AthenaRemastered-test\fog-of-war-test-3\AthenaRemastered-fog-of-war-test-3.zip` (51.9 MB, SHA256 `5E1D27E8…70ECD5`), built from `ba71e94`: PBO 32 files, **unsigned**, DLL `3DE7F325…` unchanged. Built with the commands of `publish.ps1`, in parallel and outside the repo, so the tracked `Server/wwwroot` stays untouched.
+- **Validation** on the server from the extracted zip: end-to-end browser test 13/13, replay 11/11; same files as build 2 plus `TEST-INSTRUCTIONS.md`. **Not run in Arma yet.**
+- GitHub **draft** pre-release `fog-of-war-test-3` on `ba71e94`; not public until the owner publishes it. Build 2 stays as it is.
+- **To verify in game:** the lists per side in Addon Options, the fade, and `description.ext`. A new screenshot of the menu is needed for the README.
 
 ### 2026-12-31 — fog of war: fading contacts, a mode per side, stale-data check (branch `feat/last-known-fade`)
 
