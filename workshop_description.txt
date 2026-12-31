@@ -21,6 +21,7 @@ A faithful remaster of Bus's original Athena — stream your Arma 3 mission to a
 [*] [b]Follow Active Player[/b] — Optional auto-follow on the currently controlled player unit
 [*] [b]Forest + Trees Layer Controls[/b] — Independent toggles for forest overlay and tree rendering
 [*] [b]Coordinate Readouts[/b] — Location X/Y and live mouse-position X/Y on the map
+[*] [b]Who's Shooting[/b] — A red, pulsing ring around every unit that is firing
 [*] [b]Real-Time Event Feed[/b] — Live kill feed and shot tracking
 [*] [b]ORBAT Panel[/b] — Order of Battle view showing all groups organized by faction
 [*] [b]Multi-Device Support[/b] — Connect multiple browsers, tablets, or phones to a single session

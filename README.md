@@ -290,11 +290,20 @@ Athena Remastered runs alongside Arma 3 and provides a real-time tactical overvi
 - **Role-specific unit icons** — infantry, medic, officer, engineer, recon, MG, AT, and more
 - **Active Lazes** — live laser designation points rendered directly on the map
 - **Projectile Tracking** — predicted missile, rocket, artillery, and cruise-weapon paths with ETA labels
-- **Who's Shooting** — units blink when firing so you can instantly see who is actively shooting
+- **Who's Shooting** — a red, pulsing ring around every unit that is firing, so you see at a glance who is shooting ([screenshot](#whos-shooting))
 - **Event feed** — real-time kill feed and shot tracking
 - **ORBAT panel** — Order of Battle view showing all groups organized by faction
 - **Multi-device support** — connect multiple browsers/tablets to a single session
 - **Fog of war** (since v1.3.0) — choose which units appear, for your own side and for the others: always, when spotted, within range or never. See [Fog of War](#fog-of-war)
+
+### Who's Shooting
+
+A unit that fires gets a red, pulsing ring for 2 to 3 seconds after each shot. It works for every side and needs no settings. With fog of war, units that are hidden or shown at their last known position get no ring.
+
+<p align="center">
+  <img src="Images/Athena%20Remastered%20v1.3.0%20Whos%20Shooting.jpg" alt="Athena Remastered map during a firefight: every unit that is firing has a red ring around its marker" width="760">
+</p>
+<p align="center"><em>Who's Shooting in a firefight on Stratis: the red rings show who is firing right now, on both sides.</em></p>
 
 ## How It Works
 

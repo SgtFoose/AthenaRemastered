@@ -110,7 +110,7 @@ The export is saved in `Documents\AthenaRemastered\MapCache` and used again next
 
 ### On the map
 
-- Units blink when they fire.
+- A unit that fires gets a red, pulsing ring for 2 to 3 seconds. With fog of war, only units on your map show it.
 - Active lasers show as points on the map.
 - Missiles, rockets and artillery show their path with a countdown, and the **Fire Control** panel lists what is in the air. Without a laser, the first shot of a fire mission is an estimate; later shots use the real impact point.
 

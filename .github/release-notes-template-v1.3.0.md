@@ -26,6 +26,13 @@ Hidden units are filtered inside Arma and never reach the server, so no browser 
 
 Guides: [visibility settings with copy-paste examples](https://github.com/SgtFoose/AthenaRemastered/blob/main/docs/MISSION_SETTINGS.md) · [user guide](https://github.com/SgtFoose/AthenaRemastered/blob/main/docs/USER_GUIDE.md)
 
+## Also in Athena: Who's Shooting
+
+Not new, but never shown before: a unit that fires gets a red, pulsing ring for 2 to 3 seconds after each shot. You see at a glance who is shooting, on both sides.
+
+![Athena Remastered map during a firefight: every unit that is firing has a red ring around its marker](https://raw.githubusercontent.com/SgtFoose/AthenaRemastered/main/Images/Athena%20Remastered%20v1.3.0%20Whos%20Shooting.jpg)
+*Who's Shooting in a firefight on Stratis: the red rings show who is firing right now, on both sides.*
+
 ## What's fixed
 
 - The map could disappear during a mission, when the server received nothing from the game for more than 30 seconds, and did not come back. It now stays, and is cleared when the mission ends.
