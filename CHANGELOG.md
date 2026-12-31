@@ -32,6 +32,7 @@ Fog of war: you decide which units appear on the map. Requested in [#16](https:/
 - The map disappeared when the server received nothing from the game for more than 30 seconds, and did not come back until you restarted the mission. It now stays while Arma is running, and is cleared as soon as the mission ends. If the server runs on another PC than the game, the map comes back by itself.
 - After a restart of the server during a mission, the browser kept "waiting for a mission". The server now asks the game for it.
 - Captive or unconscious units could be shown as civilians; they now keep the side of their group
+- Fire Control listed riflemen with a Katiba: any weapon name containing the letters "at" counted as an anti-tank missile
 
 ### Known Limitations
 - Tested in Arma in singleplayer only. Not tested in Arma yet: multiplayer, the settings in `description.ext`, the range modes, and Arma in the background for more than 30 seconds.

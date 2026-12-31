@@ -82,6 +82,19 @@ function shortestAngleDiff(a: number, b: number): number {
   return d > 180 ? 360 - d : d;
 }
 
+/**
+ * Anti-tank names, matched as separate parts of an Arma class name: `AT`
+ * (`M_NLAW_AT_F`), `ATGM` and `HEAT` (`R_MRAAWS_HEAT_F`, `Sh_120mm_HEAT_MP`).
+ * A plain search for the letters "at" also hits the Katiba rifle, gatling guns and
+ * AT mines, which put riflemen in the Fire Control panel (live test, Stratis,
+ * 2026-12-31). `handleFired.sqf` dropped the same loose check in 1.2.0.
+ */
+const ANTI_TANK_NAME = /(?:^|[^a-z])(?:at(?![a-z])|atgm|heat)/;
+
+/**
+ * Picks the flight model for a shot from its weapon, ammo and projectile names.
+ * Returns null for everything that is not tracked, such as rifles and machine guns.
+ */
 function getProjectileProfile(ev: FiredEvent): ProjectileProfile | null {
   const text = `${ev.weapon} ${ev.ammo} ${ev.projectile}`.toLowerCase();
   if (!text.trim()) return null;
@@ -108,7 +121,7 @@ function getProjectileProfile(ev: FiredEvent): ProjectileProfile | null {
     // A non-zero factor always curves left of the bearing which looks wrong (south for NW shots, etc.).
     return { speedMps: 90, rangeM: 14000, lateralFactor: 0, color: '#e599f7', maxTrackAngleDeg: 22, requiresLock: false, allowEnemyTargetInference: false, preferLiveLaze: false, launchDelayMs: 0, lingerAfterImpactMs: 2500, useBallistics: true, ballA: 3.424, ballB: 0.3457 };
   }
-  if (text.includes('missile') || text.includes('sam') || text.includes('at')) {
+  if (text.includes('missile') || text.includes('sam') || ANTI_TANK_NAME.test(text)) {
     return { speedMps: 300, rangeM: 7000, lateralFactor: 0.06, color: '#ffa94d', maxTrackAngleDeg: 40, requiresLock: true, allowEnemyTargetInference: true, preferLiveLaze: false, launchDelayMs: 0, lingerAfterImpactMs: 2500 };
   }
   return null;
