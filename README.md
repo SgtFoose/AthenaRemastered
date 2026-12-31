@@ -63,12 +63,23 @@ See also the [v1.1.6 feature overview](docs/v1.1.6-preview.md).
 
 ## Migration Status
 
-Athena Remastered is currently migrating away from `AthenaServer_x64.dll` to a script-first pipeline:
+Earlier versions of this page announced a move away from `AthenaServer_x64.dll`. That work became a separate app, [Athena Web 2](https://github.com/SgtFoose/Athena-Web-2). Athena Remastered itself keeps using its own DLL, and no version without it is in development.
 
-- **Current stable release:** uses the DLL extension path
-- **In-progress migration:** SQF scheduled exports + external companion bridge service (no Arma DLL dependency)
+**The difference is the DLL.** Athena uses an extension DLL to get the game data out of Arma, and BattlEye only allows DLLs it has approved:
 
-During migration, documentation and release notes explicitly state whether a build is **DLL-based** or **DLL-free**.
+- **Athena Remastered** has its own DLL, which BattlEye has **not** approved. BattlEye has to be off.
+- **Athena Web 2** has no DLL of its own. It gets its data from Bus's original Athena mod, whose DLL **is** approved.
+
+| | Athena Remastered | Athena Web 2 |
+|---|---|---|
+| Mod to load in Arma | Athena Remastered | Bus's original [Athena](https://steamcommunity.com/sharedfiles/filedetails/?id=1181881736) |
+| DLL | its own, not approved by BattlEye | the one in Bus's mod, approved by BattlEye |
+| Where you can use it | with BattlEye off (`-noBE`): singleplayer, LAN, or servers without BattlEye | also with BattlEye on |
+| Only in this app | active lazes, projectile tracking, Fire Control, kill and shot feed | Arma map markers, Firewill targets, AO markers |
+| Map data | exported by the mod itself | needs a map export from Bus's Athena Desktop |
+| Get it | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607) | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3707444008) |
+
+**Which one do you need?** If you can switch BattlEye off, use Athena Remastered for the extra features. If not, use Athena Web 2. Never load Athena Remastered and Bus's original mod at the same time: both use the same internal name.
 
 ![Athena Remastered](Images/Athena%20Remastered%20Splash%201.png)
 
@@ -97,18 +108,17 @@ Athena Remastered runs alongside Arma 3 and provides a real-time tactical overvi
 ## How It Works
 
 ```
-Arma 3 SQF  →  Log/Telemetry Output  →  Athena Bridge Service  →  ASP.NET Core Backend  →  React Frontend
+Arma 3 SQF  →  AthenaServer_x64.dll  →  Local server (ASP.NET Core)  →  Browser (React)
 ```
 
 | Component | Technology | What it does |
 |-----------|-----------|--------------|
-| **Extension (current)** | C++ DLL | Loaded by Arma 3 via `callExtension`, extracts game state and forwards to backend |
-| **Backend** | ASP.NET Core 9 | REST API receives data from extension, stores state, broadcasts via SignalR |
-| **Frontend** | React 19 + Vite + Leaflet | Renders the interactive tactical map in any modern browser |
-| **Future: In-Game Export** | SQF scripts | (Planned) Collects frame/events/world data on a schedule and emits structured telemetry |
-| **Future: Bridge** | External companion process | (Planned) Reads emitted telemetry, normalizes payloads, forwards to backend API |
+| **Mod** | SQF scripts | Collect units, vehicles, groups, events and map data in the mission |
+| **Extension** | C++ DLL | Loaded by Arma 3 via `callExtension`; passes the data to the local server |
+| **Backend** | ASP.NET Core 9 | Keeps the current state and sends it to all browsers in real time via SignalR (WebSockets) |
+| **Frontend** | React 19 + Vite + Leaflet | Draws the interactive tactical map in any modern browser |
 
-The SQF pipeline emits game data (units, vehicles, groups, events) to an external bridge process. The backend pushes updates to all connected browsers in real-time via SignalR (WebSockets). Map geometry (roads, forests, locations) is exported once per map and cached.
+Map geometry (roads, forests, buildings, heights) is exported once per map and cached.
 
 ## Quick Start (Steam Workshop)
 
@@ -121,11 +131,7 @@ The easiest way to get started:
 5. Launch Arma 3 with the mod enabled (via Arma 3 Launcher or `-mod=@AthenaRemastered`)
 6. Start a mission — the map will populate automatically
 
-> **BattlEye Status (v1.2.0):** the extension DLL is not allowlisted (unchanged since v1.1.5). DLL-based sessions require `-noBE` for singleplayer/LAN.
->
-> **In singleplayer/LAN:** Launch with `-noBE` to disable BattlEye for development and testing.
->
-> **Future:** A DLL-free pipeline (SQF + external bridge) is planned to eliminate this dependency entirely.
+> **BattlEye:** the extension DLL is not on BattlEye's allowlist (unchanged since v1.1.5). Use `-noBE` for singleplayer and LAN, or play on servers without BattlEye. See [Migration Status](#migration-status).
 
 If you do not see the `!Workshop` folder in File Explorer, Windows is hiding it:
 
@@ -246,9 +252,8 @@ Follow current work for the upcoming version here:
 ## Troubleshooting
 
 - **Error:** `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll`
-- **Cause:** BattlEye blocks unregistered Arma extension DLLs. Athena v1.1.6 still requires a fresh allowlist approval for the shipped DLL build.
-- **Workaround (now):** Launch Arma with `-noBE` to disable BattlEye for LAN/singleplayer sessions.
-- **Planned (future):** Use the DLL-free architecture (SQF scheduled export + external bridge); no Arma extension dependency.
+- **Cause:** BattlEye blocks extension DLLs that are not on its allowlist, and `AthenaServer_x64.dll` is not on it.
+- **Solution:** Start Arma with `-noBE` for singleplayer and LAN. If BattlEye has to stay on, use [Athena Web 2](https://github.com/SgtFoose/Athena-Web-2), which uses the approved DLL in Bus's original mod.
 - **Release gate:** See [docs/BATTLEYE_REGISTRATION_AND_RELEASE.md](docs/BATTLEYE_REGISTRATION_AND_RELEASE.md) for submission details and release process.
 
 ## Tester Guide: RPT and Publish
