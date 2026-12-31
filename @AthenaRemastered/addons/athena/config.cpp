@@ -12,6 +12,14 @@ class CfgPatches {
     };
 };
 
+// Optional CBA_A3 support: CBA runs this in preInit to add the visibility settings to
+// Addon Options. Without CBA nothing reads this class, so CBA is not a dependency.
+class Extended_PreInit_EventHandlers {
+    class athena_settings {
+        init = "call compile preprocessFileLineNumbers '\athena\initSettings.sqf'";
+    };
+};
+
 class CfgFunctions {
     class ATH {
         tag = "ATH";
@@ -29,6 +37,8 @@ class CfgFunctions {
             class MissionUnits   { file = "\athena\Mission\getUnits.sqf"; };
             class MissionUpdates { file = "\athena\Mission\getUpdates.sqf"; };
             class MissionVehicles{ file = "\athena\Mission\getVehicles.sqf"; };
+            class VisibilitySettings { file = "\athena\Mission\getVisibilitySettings.sqf"; };
+            class FilterVisible  { file = "\athena\Mission\filterVisible.sqf"; };
             class SendSettings   { file = "\athena\Mission\sendSettings.sqf"; };
             class GatherLocations{ file = "\athena\Mission\gatherLocations.sqf"; };
             class GatherMarkers  { file = "\athena\Mission\gatherMarkers.sqf"; };

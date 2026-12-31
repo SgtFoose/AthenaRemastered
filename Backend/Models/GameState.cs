@@ -67,6 +67,12 @@ public class Unit
     public double PosZ  { get; set; }
     public double Dir   { get; set; }
     public double Speed { get; set; }
+
+    // Server bookkeeping (internal, so never serialized): see GameStateService.PutUpdateEnd.
+    /// <summary>Number of the last frame in which the game reported this unit.</summary>
+    internal long LastFrame { get; set; }
+    /// <summary>False until the first position update; such a unit has no place on the map yet.</summary>
+    internal bool HasPosition { get; set; }
 }
 
 // ── Vehicle ──────────────────────────────────────────────────────────────────
@@ -88,6 +94,10 @@ public class Vehicle
     public double PosZ  { get; set; }
     public double Dir   { get; set; }
     public double Speed { get; set; }
+
+    // Server bookkeeping, same meaning as in Unit.
+    internal long LastFrame { get; set; }
+    internal bool HasPosition { get; set; }
 }
 
 // ── Events ───────────────────────────────────────────────────────────────────
@@ -278,11 +288,28 @@ public class GameFrame
 
 // ── Server admin settings (synced to all connected browsers) ────────────────
 
+/// <summary>
+/// Visibility ("fog of war") settings of the running mission, from <c>sendSettings.sqf</c>.
+/// Information only: hidden units are filtered in game and never reach the server.
+/// The defaults describe addons up to v1.2.1, which send every unit.
+/// </summary>
 public class ServerSettings
 {
+    public bool ShowWest     { get; set; } = true;
     public bool ShowEast     { get; set; } = true;
     public bool ShowGuer     { get; set; } = true;
     public bool ShowCiv      { get; set; } = true;
+
+    /// <summary>
+    /// Mode for the player's own side: 0 always, 1 spotted (live), 2 spotted (last known
+    /// position), 3 within range, 4 spotted or within range, 5 never; -1 = the units are
+    /// hand-picked by a mission script.
+    /// </summary>
+    public int VisOwn        { get; set; }
+    /// <summary>Mode for all other sides; same values as <see cref="VisOwn"/>.</summary>
+    public int VisOthers     { get; set; }
+    /// <summary>Distance in metres for modes 3 and 4.</summary>
+    public double VisRange   { get; set; }
 }
 
 // ── Export status (tracks ongoing world-data export progress) ─────────────────

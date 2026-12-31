@@ -8,7 +8,7 @@ A faithful remaster of Bus's original Athena — stream your Arma 3 mission to a
 [h1]Features[/h1]
 
 [list]
-[*] [b]Live Force and Faction Tracking[/b] — All visible WEST/EAST/GUER/CIV units, vehicles, and groups rendered in real time (not limited to Blue-Force)
+[*] [b]Live Force and Faction Tracking[/b] — WEST/EAST/GUER/CIV units, vehicles, and groups rendered in real time (not limited to Blue-Force)
 [*] [b]Full Terrain Rendering[/b] — Roads, forests, coastlines, contour lines, buildings, and named locations exported directly from the game engine
 [*] [b]Multiple Map Styles[/b] — Switch between 2D Topographic, Ground Heatmap, and Pilot Heatmap views
 [*] [b]NATO APP-6 Symbology[/b] — Group markers with proper echelon indicators
@@ -24,7 +24,7 @@ A faithful remaster of Bus's original Athena — stream your Arma 3 mission to a
 [*] [b]Real-Time Event Feed[/b] — Live kill feed and shot tracking
 [*] [b]ORBAT Panel[/b] — Order of Battle view showing all groups organized by faction
 [*] [b]Multi-Device Support[/b] — Connect multiple browsers, tablets, or phones to a single session
-[*] [b]Server Admin Controls[/b] — Mission makers can toggle visibility of EAST/GUER/CIV sides via mission parameters
+[*] [b]Fog of War[/b] — Show units always, when spotted, within range or never, per side
 [*] [b]Self-Contained Server EXE[/b] — Embedded .NET 9 runtime, no separate runtime install needed
 [*] [b]Crash Logs[/b] — Built-in logging to help diagnose startup/runtime failures
 [/list]
@@ -104,16 +104,15 @@ This mod ships with a signed PBO and a public key for server signature verificat
 
 The key file is also available in the mod's Workshop folder after subscribing.
 
-[h2]Side Visibility Controls[/h2]
+[h2]Fog of War[/h2]
 
-Mission makers can control what sides are visible to Athena through mission parameters in [b]description.ext[/b]:
+By default you see your whole own side, and other sides only when your group has spotted them. Change this in [b]CBA Addon Options[/b] (CBA_A3 is optional) or, as a mission maker, in [b]description.ext[/b]:
 [list]
-[*] Show/hide EAST forces
-[*] Show/hide Guerrilla forces
-[*] Show/hide Civilian units
+[*] [b]ATH_visOwn[/b] / [b]ATH_visOthers[/b]: 0 always, 1 spotted (live), 2 spotted (last known position), 3 within range, 4 spotted or within range, 5 never
+[*] [b]ATH_showWest / East / Guer / Civ[/b]: 0 hides that side completely
 [/list]
 
-These settings are pushed automatically from the mission to all connected browsers.
+To see everything again: [b]ATH_visOthers = 0[/b]. Copy-paste examples: [url=https://github.com/SgtFoose/AthenaRemastered/blob/main/docs/MISSION_SETTINGS.md]visibility settings guide[/url].
 
 [hr][/hr]
 

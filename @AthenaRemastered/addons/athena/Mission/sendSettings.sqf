@@ -1,45 +1,51 @@
-// Athena Remastered — Send server admin settings to the backend.
-// Reads mission parameters (description.ext Params) set by the server admin in mission lobby.
+// Athena Remastered — Send the visibility settings to the backend.
 //
-// Mission makers: add these params to your description.ext:
+// Pipeline: ATH_fnc_VisibilitySettings -> "put settings" -> GameController ->
+// SignalR "ServerSettings" -> ORBAT tabs and the browser's read-only visibility
+// status. The filtering itself happens in game (Mission\filterVisible.sqf); these
+// values only explain to the user what the map shows.
 //
-// class Params {
-//     class ATH_showEast {
-//         title = "Athena: Show EAST (OPFOR)";
-//         values[] = {0, 1};
-//         texts[] = {"Disabled", "Enabled"};
-//         default = 0;
-//     };
-//     class ATH_showGuer {
-//         title = "Athena: Show GUER (INDFOR)";
-//         values[] = {0, 1};
-//         texts[] = {"Disabled", "Enabled"};
-//         default = 0;
-//     };
-//     class ATH_showCiv {
-//         title = "Athena: Show CIV (Civilians)";
-//         values[] = {0, 1};
-//         texts[] = {"Disabled", "Enabled"};
-//         default = 0;
-//     };
-// };
+// Called once from init.sqf and on every monitorScope.sqf pass; it only sends when
+// a value changed. How to set the parameters: docs/MISSION_SETTINGS.md
+//
+// Parameters: none. Returns: nothing.
+// Side effects: remembers the last sent values in ATH_lastSentSettings.
+//
+// "put settings" arguments:
+//   [0] showEast, [1] showGuer, [2] showCiv  (BOOL as text; all that v1.2.1 sent)
+//   [3] visOwn, [4] visOthers  (mode 0..5; -1 = units hand-picked by a mission script)
+//   [5] visRange (m), [6] showWest
 
-private ["_showEast", "_showGuer", "_showCiv"];
+([] call ATH_fnc_VisibilitySettings) params ["_visOwn", "_visOthers", "_visRange", "_visMemory", "_showWest", "_showEast", "_showGuer", "_showCiv"];
 
-// Read mission parameters — default to 1 (enabled/show) if not defined by the mission
-_showEast = 1;
-_showGuer = 1;
-_showCiv  = 1;
+if ((player getVariable ["ATHENA_SCOPE", 1]) == 64) then {
+        _visOwn = -1;
+        _visOthers = -1;
+        _showWest = true; _showEast = true; _showGuer = true; _showCiv = true;
+};
 
-// Override from mission params only if the param class is defined in description.ext
-if (isClass (missionConfigFile >> "Params" >> "ATH_showEast")) then { _showEast = "ATH_showEast" call BIS_fnc_getParamValue; };
-if (isClass (missionConfigFile >> "Params" >> "ATH_showGuer")) then { _showGuer = "ATH_showGuer" call BIS_fnc_getParamValue; };
-if (isClass (missionConfigFile >> "Params" >> "ATH_showCiv"))  then { _showCiv  = "ATH_showCiv"  call BIS_fnc_getParamValue; };
+// What the player really gets to see: the own side is never switched off, and mode 5
+// (never) hides every other side.
+private _ownSide = side (group player);
+private _isShown = {
+        params ["_side", "_switch"];
+        (_side isEqualTo _ownSide) || {_switch && {_visOthers != 5}}
+};
 
-// Send to backend via DLL
-"AthenaServer" callExtension ["put", [
-    "settings",
-    str (_showEast > 0),
-    str (_showGuer > 0),
-    str (_showCiv > 0)
-]];
+private _values = [
+        str ([east, _showEast] call _isShown),
+        str ([independent, _showGuer] call _isShown),
+        str ([civilian, _showCiv] call _isShown),
+        _visOwn,
+        _visOthers,
+        _visRange,
+        str ([west, _showWest] call _isShown)
+];
+
+if (_values isEqualTo (missionNamespace getVariable ["ATH_lastSentSettings", []])) exitWith {};
+
+// Only remember the values when the backend accepted them, so a failed call is retried.
+private _response = "AthenaServer" callExtension ["put", ["settings"] + _values];
+if ((_response param [1, -1]) == 0) then {
+        missionNamespace setVariable ["ATH_lastSentSettings", _values];
+};

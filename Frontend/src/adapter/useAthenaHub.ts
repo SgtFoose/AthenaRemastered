@@ -4,6 +4,21 @@ import type { GameFrame, FiredEvent, FiredImpactEvent, KilledEvent, WorldInfo, R
 
 import { API_BASE } from '../appConfig';
 
+/**
+ * Settings of AR's backend: the shared core's side switches (ORBAT tabs) plus AR's
+ * visibility ("fog of war") settings, shown by `components/VisibilityStatus`.
+ * Extended here because `core/` belongs to Athena Web 2.
+ */
+export interface ArServerSettings extends ServerSettings {
+  showWest: boolean;
+  /** Mode for the player's own side; values in `components/VisibilityStatus`. */
+  visOwn: number;
+  /** Mode for all other sides. */
+  visOthers: number;
+  /** Distance in metres for the range modes. */
+  visRange: number;
+}
+
 const HUB_URL = `${API_BASE}/hub`;
 
 // Arma 3 map coordinate → Leaflet LatLng conversion.
@@ -54,7 +69,7 @@ export function useAthenHub() {
   const [locations, setLocations]         = useState<MapLocation[]>([]);
   const [structures, setStructures]       = useState<MapStructure[]>([]);
   const [elevations, setElevations]       = useState<ElevationsData | null>(null);
-  const [serverSettings, setServerSettings] = useState<ServerSettings>({ showEast: true, showGuer: true, showCiv: true });
+  const [serverSettings, setServerSettings] = useState<ArServerSettings>({ showWest: true, showEast: true, showGuer: true, showCiv: true, visOwn: 0, visOthers: 0, visRange: 0 });
   const [exportStatus, setExportStatus]     = useState<ExportStatus>({ phase: 'idle', roadCount: 0, roadsComplete: false, treeCount: 0, treesComplete: false, forestCount: 0, forestsComplete: false, locationCount: 0, locationsComplete: false, structureCount: 0, structuresComplete: false, elevationCount: 0, elevationsComplete: false });
 
   // Clear all geometry and event state when the world changes
@@ -193,7 +208,7 @@ export function useAthenHub() {
     conn.on('Locations',  (l: MapLocation[])  => setLocations(l));
     conn.on('Structures', (s: MapStructure[])  => setStructures(s));
     conn.on('Elevations', (e: ElevationsData)  => setElevations(e));
-    conn.on('ServerSettings', (s: ServerSettings) => setServerSettings(s));
+    conn.on('ServerSettings', (s: ArServerSettings) => setServerSettings(s));
     conn.on('ExportStatus',   (s: ExportStatus)   => setExportStatus(s));
 
     // withAutomaticReconnect() only fires onclose after ALL retries failed, which

@@ -23,6 +23,16 @@ if (!isNull _last && {_last isKindOf "AllVehicles"}) then {
 };
 };
 
+// Fog of war: a shot gives away the shooter, so shots are only reported while the
+// live position of the shooter or its vehicle is on the map. The handlers stay
+// attached after a unit is hidden again, so every shot is checked. ATH_frozen = drawn
+// at its last known position (filterVisible.sqf).
+private _shotVisible = (_shooter in (player getVariable ["ATHENA_SCOPE_UNITS", []]))
+        || {!isNull _vehicle && {_vehicle in (player getVariable ["ATHENA_SCOPE_VEHICLES", []])}};
+private _shotFrozen = !((_shooter getVariable ["ATH_frozen", []]) isEqualTo [])
+        || {!isNull _vehicle && {!((_vehicle getVariable ["ATH_frozen", []]) isEqualTo [])}};
+if (!_shotVisible || _shotFrozen) exitWith {};
+
 // Safety net against duplicate fired reports. Normally each shot reaches this
 // script once (the unit's FiredMan handler, or the vehicle's Fired handler for
 // gunners Athena doesn't track), but if a projectile still arrives twice, the

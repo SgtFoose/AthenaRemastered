@@ -8,6 +8,7 @@
  *   Fire Control (needs AR's extension DLL telemetry), plugged into the core
  *   map's extension slots
  * - `./components/EventFeed`: kill/shot feed in the right panel
+ * - `./components/VisibilityStatus`: which units the mission lets the map show
  *
  * Which world is shown: only the world of a LIVE mission (frame.mission set
  * by the game). Before 2026-11-22 the map also showed the backend's
@@ -35,6 +36,7 @@ import './core/styles/app.css'
 // AR-only parts
 import { useAthenHub } from './adapter/useAthenaHub'
 import { EventFeed } from './components/EventFeed'
+import { VisibilityStatus } from './components/VisibilityStatus'
 import {
   ProjectileTrackingLayers,
   FireControlPanel,
@@ -212,6 +214,7 @@ function App() {
             onDeleteAll={itgt.reset}
             onCopy={itgt.copy}
           />
+          {hasLiveTelemetry && <VisibilityStatus settings={serverSettings} />}
           <div className="panel-header">EVENTS</div>
           <EventFeed kills={recentKills} fired={recentFired} />
         </>

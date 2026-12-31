@@ -198,15 +198,22 @@ public class GameController : ControllerBase
 
             // Server admin settings (sent from Arma mission params via DLL)
             case "settings":
-                // args: showEast, showGuer, showCiv
+                // args: showEast, showGuer, showCiv, visOwn, visOthers, visRange, showWest
+                // Addons up to v1.2.1 send only the first three and don't filter units:
+                // the missing modes read as 0 (always visible), and WEST counts as shown.
                 var settings = new ServerSettings
                 {
-                    ShowEast = B(0),
-                    ShowGuer = B(1),
-                    ShowCiv  = B(2),
+                    ShowEast  = B(0),
+                    ShowGuer  = B(1),
+                    ShowCiv   = B(2),
+                    VisOwn    = (int)D(3),
+                    VisOthers = (int)D(4),
+                    VisRange  = D(5),
+                    ShowWest  = args.Count <= 6 || B(6),
                 };
-                _log.LogInformation("Server settings updated: east={East} guer={Guer} civ={Civ}",
-                    settings.ShowEast, settings.ShowGuer, settings.ShowCiv);
+                _log.LogInformation("Server settings updated: west={West} east={East} guer={Guer} civ={Civ} own={Own} others={Others} range={Range}",
+                    settings.ShowWest, settings.ShowEast, settings.ShowGuer, settings.ShowCiv,
+                    settings.VisOwn, settings.VisOthers, settings.VisRange);
                 _state.UpdateSettings(settings);
                 break;
 

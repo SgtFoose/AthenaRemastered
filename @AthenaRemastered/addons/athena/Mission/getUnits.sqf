@@ -40,7 +40,10 @@ _unitsPlayable = playableUnits;
         if(isNil("_team")) then { _team = "MAIN"; };
 
         //Check to see if the unit is in a vehicle
-        if(!(isNull objectParent _x)) then { _idVehicle = (vehicle _x) call BIS_fnc_netID; };
+        //(a unit shown at its last known position keeps the vehicle it was last seen in)
+        private _frozen = _x getVariable ["ATH_frozen", []];
+        private _vehicle = if (_frozen isEqualTo []) then { objectParent _x } else { _frozen select 2 };
+        if(!(isNull _vehicle)) then { _idVehicle = _vehicle call BIS_fnc_netID; };
 
         //Collect different data depending on whether or not this is a 'playable unit'
         if (count _unitsPlayable == 0) then {

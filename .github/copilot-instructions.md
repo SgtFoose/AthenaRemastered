@@ -88,9 +88,9 @@ Arma 3  →  C++ Extension (callExtension)  →  Backend REST API (POST /api/gam
 | `Killed` | `KilledEvent` | `put killed` |
 
 ## Server Settings
-- Settings come ONLY from Arma mission params (not browser-configurable)
-- Flow: `description.ext` → SQF `BIS_fnc_getParamValue` → DLL `put settings` → Backend → SignalR → browsers (read-only)
-- Model: `ServerSettings { showEast, showGuer, showCiv }`
+- Settings come from Arma mission params or CBA Addon Options (not browser-configurable); see `docs/MISSION_SETTINGS.md`
+- Flow: `description.ext` / CBA → SQF `ATH_fnc_VisibilitySettings` → units filtered in game; DLL `put settings` → Backend → SignalR → browsers (read-only)
+- Model: `ServerSettings { showWest, showEast, showGuer, showCiv, visOwn, visOthers, visRange }`
 
 ## Steam Workshop
 - **Workshop ID**: 3687225607

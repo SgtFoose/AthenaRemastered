@@ -7,6 +7,25 @@ For each release, include a `### BattlEye Status` subsection with one of:
 - `Pending` (submitted, waiting on BattlEye)
 - `Not Submitted` (no submission yet)
 
+## [Unreleased]
+
+### Changed
+- **The map no longer shows every unit by default.** Your own side is fully visible; units of other sides appear only while your group has spotted them. To get the old behaviour back, set "Show other sides" to "Always" in CBA Addon Options, or `ATH_visOthers = 0` in `description.ext`.
+
+### Added
+- Fog of war: choose for your own side and for the other sides when units appear: always, when spotted (live or last known position), within a range, when spotted or within a range, or never. Full guide with examples: `docs/MISSION_SETTINGS.md`
+- The settings are also available in CBA Addon Options. CBA_A3 stays optional.
+- `ATH_showWest` parameter, next to the existing EAST, GUER and CIV ones
+- A read-only VISIBILITY block in the right sidebar shows which rules are active
+
+### Fixed
+- `ATH_showEast`, `ATH_showGuer` and `ATH_showCiv` only disabled the ORBAT tab; the units stayed on the map. They now hide the side completely, unless it is the player's own side.
+- Units and vehicles removed by the mission stayed on the map forever, frozen at their last position
+- Groups without visible members were still counted in the sidebar
+
+### BattlEye Status
+- Not Submitted: `AthenaServer_x64.dll` unchanged since v1.1.5; use `-noBE`
+
 ## [1.2.1] - 2026-11-22
 
 Hotfix for v1.2.0, which did not start in missions. Everyone on v1.2.0 should update.
