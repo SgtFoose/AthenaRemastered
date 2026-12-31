@@ -185,13 +185,13 @@ public class GameStateService
 
     public void PutUpdateUnit(string id, string groupId, string vehicleId,
                               double x, double y, double z, double dir, double speed,
-                              double laserX, double laserY, bool laserActive)
+                              double laserX, double laserY, bool laserActive, double lastKnownAge)
     {
         if (_units.TryGetValue(id, out var u))
         {
             u.GroupId = groupId; u.VehicleId = vehicleId;
             u.PosX = x; u.PosY = y; u.PosZ = z;
-            u.Dir = dir; u.Speed = speed;
+            u.Dir = dir; u.Speed = speed; u.LastKnownAge = lastKnownAge;
             u.LastFrame = _frameNumber; u.HasPosition = true;
         }
 
@@ -205,12 +205,12 @@ public class GameStateService
         }
     }
 
-    public void PutUpdateVehicle(string id, double x, double y, double z, double dir, double speed)
+    public void PutUpdateVehicle(string id, double x, double y, double z, double dir, double speed, double lastKnownAge)
     {
         if (_vehicles.TryGetValue(id, out var v))
         {
             v.PosX = x; v.PosY = y; v.PosZ = z;
-            v.Dir = dir; v.Speed = speed;
+            v.Dir = dir; v.Speed = speed; v.LastKnownAge = lastKnownAge;
             v.LastFrame = _frameNumber; v.HasPosition = true;
         }
     }
@@ -227,6 +227,13 @@ public class GameStateService
     /// default 0.25 s update interval).
     /// </summary>
     private const int MaxMissedFrames = 3;
+
+    /// <summary>
+    /// True when the memory time of a contact at its last known position is over. The game
+    /// normally stops sending such a contact itself. This is the safety net for when its
+    /// visibility loop (monitorScope.sqf) is delayed on a busy client while positions keep coming.
+    /// </summary>
+    private static bool IsExpiredContact(double lastKnownAge) => lastKnownAge >= 1;
 
     /// <summary>Number of the frame being received; advanced by every <c>put updateend</c>.</summary>
     private long _frameNumber;
@@ -948,7 +955,7 @@ public class GameStateService
             foreach (var kvp in _units)
             {
                 // Without a position the marker would sit in the map's south-west corner.
-                if (kvp.Value.HasPosition && !_deadUnits.Contains(kvp.Key))
+                if (kvp.Value.HasPosition && !IsExpiredContact(kvp.Value.LastKnownAge) && !_deadUnits.Contains(kvp.Key))
                 {
                     liveUnits[kvp.Key] = kvp.Value;
                 }
@@ -965,7 +972,7 @@ public class GameStateService
         foreach (var kvp in _vehicles)
         {
             var veh = kvp.Value;
-            if (!veh.HasPosition) continue;
+            if (!veh.HasPosition || IsExpiredContact(veh.LastKnownAge)) continue;
             bool hasLiveCrewFromUnits = vehicleIdsWithLiveOccupants.Contains(veh.Id);
             bool hasLiveCrewFromCrewList = veh.Crew.Count > 0 && veh.Crew.Any(cm => liveUnits.ContainsKey(cm.UnitId));
             bool hasLiveCrew = hasLiveCrewFromUnits || hasLiveCrewFromCrewList;

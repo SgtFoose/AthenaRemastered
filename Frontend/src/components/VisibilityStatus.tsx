@@ -32,24 +32,28 @@ const rowStyle: React.CSSProperties = {
 
 export function VisibilityStatus({ settings }: { settings: ArServerSettings }) {
   const { visOwn, visOthers, visRange, visSpottedBy, visThreshold } = settings;
-  const usesSpotting = [visOwn, visOthers].some(mode => mode === 1 || mode === 2 || mode === 4);
+  const spotter = visSpottedBy === 1 ? 'your group' : 'your side';
+  // Sides with their own setting get a row; the rest share "Other sides". The own side
+  // follows visOwn, so its mode never counts as a difference.
+  const otherSides = [
+    { label: 'WEST', mode: settings.visWest },
+    { label: 'EAST', mode: settings.visEast },
+    { label: 'GUER', mode: settings.visGuer },
+    { label: 'CIV', mode: settings.visCiv },
+  ].filter(s => s.label !== settings.ownSide);
+  const differentSides = otherSides.filter(s => s.mode !== visOthers);
+
   const rows = [
     // "Never" for the own side still leaves the player's own group on the map.
     { label: 'Own side', value: visOwn === 5 ? 'own group only' : modeLabel(visOwn, visRange, 'your group') },
-    { label: 'Other sides', value: modeLabel(visOthers, visRange, visSpottedBy === 1 ? 'your group' : 'your side') },
   ];
-  // Arma's knowsAbout scale; shown because players are asked to report it with a bug.
-  if (usesSpotting) rows.push({ label: 'Threshold', value: `${visThreshold} of 4` });
-  const hiddenSides = [
-    !settings.showWest && 'WEST',
-    !settings.showEast && 'EAST',
-    !settings.showGuer && 'GUER',
-    !settings.showCiv && 'CIV',
-  ].filter(Boolean);
-  // With "other sides: never" the list would only repeat that row.
-  if (hiddenSides.length > 0 && visOthers !== 5) {
-    rows.push({ label: 'Hidden', value: hiddenSides.join(', ') });
+  if (differentSides.length < otherSides.length) {
+    rows.push({ label: 'Other sides', value: modeLabel(visOthers, visRange, spotter) });
   }
+  rows.push(...differentSides.map(s => ({ label: s.label, value: modeLabel(s.mode, visRange, spotter) })));
+  // Arma's knowsAbout scale; shown because players are asked to report it with a bug.
+  const usesSpotting = [visOwn, ...otherSides.map(s => s.mode)].some(mode => mode === 1 || mode === 2 || mode === 4);
+  if (usesSpotting) rows.push({ label: 'Threshold', value: `${visThreshold} of 4` });
 
   return (
     <>

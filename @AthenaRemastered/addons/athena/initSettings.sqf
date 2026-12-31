@@ -46,15 +46,17 @@ private _modeNames = [
         ["Last known position: keep for (s)", "How long a marker stays on the map after contact is lost."],
         _category, [0, 1800, 120, 0], _isGlobal] call CBA_fnc_addSetting;
 
-// Side switches: off = never show that side, unless it is the player's own side.
+// A mode per side, for example "EAST when spotted, CIV never". The player's own side
+// ignores it and follows "Show own side". Replaces the on/off switches ATH_showWest etc.
+// in this menu; those keep working as mission parameters.
 {
         _x params ["_name", "_label"];
-        [_name, "CHECKBOX",
-                [format ["Allow %1 on the map", _label], "Off: never show this side, unless it is your own side."],
-                _category, true, _isGlobal] call CBA_fnc_addSetting;
+        [_name, "LIST",
+                [_label, "When units of this side appear, if that differs from Show other sides. Ignored for your own side."],
+                _category, [[-1] + _modes, ["Same as Show other sides"] + _modeNames, 0], _isGlobal] call CBA_fnc_addSetting;
 } forEach [
-        ["ATH_showWest", "WEST (BLUFOR)"],
-        ["ATH_showEast", "EAST (OPFOR)"],
-        ["ATH_showGuer", "GUER (Independent)"],
-        ["ATH_showCiv", "CIV (Civilian)"]
+        ["ATH_visWest", "Show WEST (BLUFOR)"],
+        ["ATH_visEast", "Show EAST (OPFOR)"],
+        ["ATH_visGuer", "Show GUER (Independent)"],
+        ["ATH_visCiv", "Show CIV (Civilian)"]
 ];

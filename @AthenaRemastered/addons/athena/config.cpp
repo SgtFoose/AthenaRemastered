@@ -38,6 +38,7 @@ class CfgFunctions {
             class MissionUpdates { file = "\athena\Mission\getUpdates.sqf"; };
             class MissionVehicles{ file = "\athena\Mission\getVehicles.sqf"; };
             class VisibilitySettings { file = "\athena\Mission\getVisibilitySettings.sqf"; };
+            class VisibilityMode { file = "\athena\Mission\getVisibilityMode.sqf"; };
             class FilterVisible  { file = "\athena\Mission\filterVisible.sqf"; };
             class SendSettings   { file = "\athena\Mission\sendSettings.sqf"; };
             class GatherLocations{ file = "\athena\Mission\gatherLocations.sqf"; };

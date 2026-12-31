@@ -14,7 +14,7 @@
 //                  position, [] while its live position may be sent
 
 params ["_units", "_settings"];
-_settings params ["_visOwn", "_visOthers", "_visRange", "_visMemory", "_showWest", "_showEast", "_showGuer", "_showCiv", "_spottedBy", "_threshold"];
+_settings params ["_visOwn", "_visOthers", "_visRange", "_visMemory", "_sideModes", "_spottedBy", "_threshold"];
 
 // Mode 2: a target seen at most this many seconds ago counts as in sight. Must be
 // longer than the 2 s loop of monitorScope.sqf, or markers would flicker.
@@ -41,21 +41,7 @@ private _visible = [];
         // Side of the GROUP: "side _unit" turns CIV for dead, unconscious or captive units.
         private _side = side (group _unit);
 
-        private _mode = _visOthers;
-        if (_side isEqualTo _ownSide) then {
-                _mode = _visOwn;
-        } else {
-                // Side switches only apply to other sides, so a mission with
-                // ATH_showEast = 0 (made for BLUFOR players) still works for an EAST player.
-                private _sideShown = switch (_side) do {
-                        case west:        { _showWest };
-                        case east:        { _showEast };
-                        case independent: { _showGuer };
-                        case civilian:    { _showCiv };
-                        default           { true };
-                };
-                if (!_sideShown) then { _mode = 5; };
-        };
+        private _mode = [_side, _settings] call ATH_fnc_VisibilityMode;
         // The player's own group and everyone in the player's vehicle are always visible.
         if (((group _unit) isEqualTo _ownGroup) || {_target isEqualTo (vehicle player)}) then { _mode = 0; };
 

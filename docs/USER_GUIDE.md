@@ -122,12 +122,17 @@ Without any settings, you see your whole own side. Units of other sides only app
 
 **Seeing an enemy yourself is not always enough**, not even through binoculars. Arma itself has to register the enemy as known, and that takes longer at a distance. Tip: if your difficulty shows known enemies on the in-game map, look there first. A purple icon is a contact whose side the game does not know yet, so Athena does not show it. In our first test, the unit appeared in Athena when it turned red on the in-game map.
 
+**Do you need CBA_A3?** Only to change the settings in the game. CBA_A3 is a free mod that adds the menu for it. Without it, the fog of war works with the settings of the mission, or with the defaults. [With or without CBA_A3](MISSION_SETTINGS.md#with-or-without-cba_a3) compares both.
+
 **To change it in the game (needs CBA_A3):**
 
 1. Open **Addon Options** (CBA adds it to the options in the pause menu), choose **Athena Remastered** and use the **SERVER** tab, in singleplayer too.
 2. Set **Show own side** and **Show other sides**: always, when spotted (live), when spotted (last known position), within range, when spotted or within range, or never.
-3. **Spotted by** decides who has to spot the enemy: your whole side or only your group. **Detection threshold** decides how easily a unit counts as spotted (default 1.5; higher is harder).
-4. The map follows within a few seconds. Check the **VISIBILITY** block in the browser.
+3. Want something else for one side? Set **Show WEST**, **Show EAST**, **Show GUER** or **Show CIV**, for example CIV to **Never**. Your own side always follows **Show own side**.
+4. **Spotted by** decides who has to spot the enemy: your whole side or only your group. **Detection threshold** decides how easily a unit counts as spotted (default 1.5; higher is harder).
+5. The map follows within a few seconds. Check the **VISIBILITY** block in the browser.
+
+With "last known position", a contact you lost stays where it was last seen, slowly fades out and then disappears (after 2 minutes by default).
 
 In multiplayer, the server's values apply to everyone.
 
@@ -164,6 +169,7 @@ To go back, untick the test build in the Launcher and tick the Workshop version 
 | Nothing works although everything is running | Check that Bus's original Athena mod is **not** loaded at the same time. |
 | I don't see any enemies | Probably fog of war. Look at **VISIBILITY** in the right panel and see [Fog of war](#fog-of-war-which-units-you-see). |
 | I can see an enemy, but he is not on the map | The game does not know him well enough yet. Get closer, or lower **Detection threshold**. |
+| A change in Addon Options does nothing | The mission sets that value in `description.ext`, which takes priority. On a server, only the server's settings count. |
 | A phone or tablet can't connect | Use the PC's IP address, not `localhost`. Use the same network, and allow the server in Windows Firewall on private networks. |
 | Roads, buildings or heights are missing | Wait until the export is finished. Then try **Export World Data**. |
 | A map is exported again every time | Check that `Documents\AthenaRemastered\MapCache` exists and is writable. The server console shows which folder it uses. |

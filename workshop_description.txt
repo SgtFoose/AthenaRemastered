@@ -110,7 +110,7 @@ By default you see your whole own side, and other sides only when your side has 
 [list]
 [*] [b]ATH_visOwn[/b] / [b]ATH_visOthers[/b]: 0 always, 1 spotted (live), 2 spotted (last known position), 3 within range, 4 spotted or within range, 5 never
 [*] [b]ATH_visSpottedBy[/b]: 0 your whole side, 1 only your group
-[*] [b]ATH_showWest / East / Guer / Civ[/b]: 0 hides that side completely
+[*] [b]ATH_visWest / East / Guer / Civ[/b]: the same modes for one side only, -1 = same as the other sides
 [/list]
 
 To see everything again: [b]ATH_visOthers = 0[/b]. Copy-paste examples: [url=https://github.com/SgtFoose/AthenaRemastered/blob/main/docs/MISSION_SETTINGS.md]visibility settings guide[/url].

@@ -68,6 +68,12 @@ public class Unit
     public double Dir   { get; set; }
     public double Speed { get; set; }
 
+    /// <summary>
+    /// Fog of war, "last known position": share of the memory time that has passed, from
+    /// 0 (live position) to 1 (about to disappear). The browser fades the marker with it.
+    /// </summary>
+    public double LastKnownAge { get; set; }
+
     // Server bookkeeping (internal, so never serialized): see GameStateService.PutUpdateEnd.
     /// <summary>Number of the last frame in which the game reported this unit.</summary>
     internal long LastFrame { get; set; }
@@ -94,6 +100,9 @@ public class Vehicle
     public double PosZ  { get; set; }
     public double Dir   { get; set; }
     public double Speed { get; set; }
+
+    /// <summary>Same meaning as in <see cref="Unit"/>.</summary>
+    public double LastKnownAge { get; set; }
 
     // Server bookkeeping, same meaning as in Unit.
     internal long LastFrame { get; set; }
@@ -308,6 +317,16 @@ public class ServerSettings
     public int VisOwn        { get; set; }
     /// <summary>Mode for all other sides; same values as <see cref="VisOwn"/>.</summary>
     public int VisOthers     { get; set; }
+    /// <summary>Mode that applies to WEST; same values as <see cref="VisOwn"/>.</summary>
+    public int VisWest       { get; set; }
+    /// <summary>Mode that applies to EAST.</summary>
+    public int VisEast       { get; set; }
+    /// <summary>Mode that applies to GUER (Independent).</summary>
+    public int VisGuer       { get; set; }
+    /// <summary>Mode that applies to civilians.</summary>
+    public int VisCiv        { get; set; }
+    /// <summary>The player's side as Arma writes it (WEST, EAST, GUER, CIV); empty for older addons.</summary>
+    public string OwnSide    { get; set; } = "";
     /// <summary>Distance in metres for modes 3 and 4.</summary>
     public double VisRange   { get; set; }
     /// <summary>Who has to spot units of other sides: 0 = the player's whole side, 1 = only the own group.</summary>

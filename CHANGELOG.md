@@ -16,6 +16,8 @@ For each release, include a `### BattlEye Status` subsection with one of:
 
 ### Added
 - Fog of war: choose for your own side and for the other sides when units appear: always, when spotted (live or last known position), within a range, when spotted or within a range, or never. Full guide with examples: `docs/MISSION_SETTINGS.md`
+- A mode per side (`ATH_visWest`, `ATH_visEast`, `ATH_visGuer`, `ATH_visCiv`), for example EAST when spotted and CIV never. By default a side follows "Show other sides".
+- Contacts at their last known position fade out until they disappear
 - Choose who has to spot the enemy (your whole side or only your group) and the detection threshold (`knowsAbout`, default 1.5)
 - The settings are also available in CBA Addon Options. CBA_A3 stays optional.
 - `ATH_showWest` parameter, next to the existing EAST, GUER and CIV ones
@@ -25,6 +27,7 @@ For each release, include a `### BattlEye Status` subsection with one of:
 - `ATH_showEast`, `ATH_showGuer` and `ATH_showCiv` only disabled the ORBAT tab; the units stayed on the map. They now hide the side completely, unless it is the player's own side.
 - Units and vehicles removed by the mission stayed on the map forever, frozen at their last position
 - Groups without visible members were still counted in the sidebar
+- Captive or unconscious units could be shown as civilians; they now keep the side of their group
 
 ### BattlEye Status
 - Not Submitted: `AthenaServer_x64.dll` unchanged since v1.1.5; use `-noBE`

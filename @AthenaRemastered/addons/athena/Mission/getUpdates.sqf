@@ -4,6 +4,15 @@ private ["_units", "_vehicles", "_posX", "_posY", "_posZ", "_idGroup", "_idVehic
 _units    = player getVariable ["ATHENA_SCOPE_UNITS", []];
 _vehicles = player getVariable ["ATHENA_SCOPE_VEHICLES", []];
 
+//Fog of war: how much of its memory time a contact at its last known position has used,
+//0 (just lost) to 1 (about to disappear). The browser fades the marker with it. 0 = live.
+//ATH_visActive holds the settings of the current filter pass; element 3 is the memory in seconds.
+private _memoryS = ((missionNamespace getVariable ["ATH_visActive", []]) param [3, 120]) max 1;
+private _lastKnownAge = {
+        params ["", "", "", "_lastSeen"];
+        (((time - _lastSeen) / _memoryS) max 0) min 1
+};
+
 //Get unit updates
 if(!isNil "_units") then {
         {
@@ -26,7 +35,8 @@ if(!isNil "_units") then {
                                 0,
                                 0,
                                 0,
-                                false]];
+                                false,
+                                _frozen call _lastKnownAge]];
                         continue;
                 };
 
@@ -119,6 +129,7 @@ if(!(isNil "_vehicles")) then {
                         _posY,
                         _posZ,
                         if (_isFrozen) then { _frozen select 1 } else { getDir _x },
-                        if (_isFrozen) then { 0 } else { speed _x }]];
+                        if (_isFrozen) then { 0 } else { speed _x },
+                                if (_isFrozen) then { _frozen call _lastKnownAge } else { 0 }]];
         } forEach _vehicles;
 };

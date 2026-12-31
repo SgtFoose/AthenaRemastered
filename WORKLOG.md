@@ -4,6 +4,17 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — fog of war: fading contacts, a mode per side, stale-data check (branch `feat/last-known-fade`)
+
+- **Owner feedback from the live test:** "last known position" works, but should fade out; the map must never show things that are gone; GUER units are missing on the Athena map; CIV is in Athena but not on the in-game map; players want options per side, and clear instructions about CBA_A3.
+- **Fade:** `getUpdates.sqf` sends the used share of the memory time (0..1) as an extra argument of `updateunit` / `updatevehicle`; the backend passes it on as `lastKnownAge`; new `Frontend/src/extensions/lastKnownFade.tsx` lowers the opacity to 15%. `src/core/` and the DLL are unchanged.
+- **Mode per side:** `ATH_visWest/East/Guer/Civ` (-1 = as `ATH_visOthers`). New `getVisibilityMode.sqf`, used by `filterVisible.sqf`, `getGroups.sqf` and `sendSettings.sqf`. In CBA the four checkboxes became lists; `ATH_show*` still works as a mission parameter. The VISIBILITY block shows sides that differ.
+- **Stale data, reviewed:** a periodic check already existed (`BroadcastService`, every 5 s, clears everything after 30 s without frames), units and vehicles go after 3 missed frames, and a browser without a connection shows none. Added: the server also drops a contact whose memory time is over, in case the game's own loop is delayed.
+- **GUER, not solved:** in the end-to-end test GUER units arrive and are drawn in green, so the server and browser are fine. The game probably does not send them. Still to find out: the active mode and the `ATHENA_VISDBG` lines for the GUER unit.
+- **Related fix:** `getUnits.sqf` sent `side _x`, which turns CIV for captive or unconscious units; it now sends the side of the group, like the filter.
+- **Docs:** "With or without CBA_A3" (when, why, options, limitations), the mode per side and the fade in `README.md`, `docs/MISSION_SETTINGS.md`, `docs/USER_GUIDE.md`, `CHANGELOG.md` and `CLAUDE.md`. The README screenshot still shows the old switches; a new one is needed after the next test build.
+- **Validation:** Release build 0 warnings / 0 errors; `tsc -b` clean; `eslint` 9 errors, none in the files added or changed here except the 2 known ones in `App.tsx`; SQF balance 32 files OK; replay 11/11; settings of older addons still understood over SignalR; end-to-end test in a real browser 13/13 (all sides, fade, expiry, no flicker in 362 samples, map empty 31 s after the game stops). The first run failed 2 checks: a faded contact was briefly opaque when the map opened; fixed by registering the listener earlier. **Not run in Arma:** the fade, the mode per side and the CBA lists.
+
 ### 2026-12-31 — fog of war: first live test of test build 2 in Arma, approved for `main`
 
 - **What:** the owner installed test build 2 (`248be0d`) on the game PC as a local mod, with the Workshop version unticked and BattlEye off. Singleplayer, Stratis, player on WEST, EAST units far away with a move order towards the player.

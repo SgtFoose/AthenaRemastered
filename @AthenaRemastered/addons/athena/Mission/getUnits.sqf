@@ -25,7 +25,9 @@ _unitsPlayable = playableUnits;
 
         _name = name _x;
         _faction = faction _x;
-        _side = side _x;
+        //Side of the GROUP, as in filterVisible.sqf: "side _x" turns CIV for captive or
+        //unconscious units, which would then show up in the wrong colour and ORBAT tab.
+        _side = side (group _x);
         _team = assignedTeam _x;
         _type = typeOf _x;
         _rank = rank _x;

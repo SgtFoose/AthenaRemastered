@@ -19,6 +19,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 // Shared UI core (owned by Athena Web 2; do not edit here, re-sync instead)
 import { AthenaMap } from './core/components/AthenaMap'
+import { LastKnownFadeLayer } from './extensions/lastKnownFade'
 import { Sidebar } from './core/components/Sidebar'
 import { AppShell } from './core/components/AppShell'
 import { SidebarHeader } from './core/components/SidebarHeader'
@@ -259,7 +260,8 @@ function App() {
           storedITgtTargets={itgt.targets}
           onStoreCursorITgt={itgt.store}
           isTouchInput={isTouchInput}
-          mapExtensions={(
+          mapExtensions={(<>
+            <LastKnownFadeLayer units={units} vehicles={vehicles} worldSize={worldSize} />
             <ProjectileTrackingLayers
               units={units}
               vehicles={vehicles}
@@ -270,7 +272,7 @@ function App() {
               worldSize={worldSize}
               onProjectileDebugChange={setProjectileDebugEntries}
             />
-          )}
+          </>)}
           overlayExtensions={<FireControlPanel entries={projectileDebugEntries} />}
         />
       </MapErrorBoundary>
