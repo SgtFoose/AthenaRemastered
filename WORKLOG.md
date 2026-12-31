@@ -4,6 +4,21 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — frontend: Katiba rifles no longer in Fire Control (branch `fix/fire-control-katiba`)
+
+- **Fix:** `Frontend/src/extensions/projectileTracking.tsx` looked for the letters "at" anywhere in the weapon name. It now matches `AT`, `ATGM` and `HEAT` as separate name parts. The addon already dropped this check in 1.2.0, so the PBO does not change.
+- Also gone from tracking by this: gatling guns and AT mines, which matched by accident.
+- `CHANGELOG.md`, `README.md`, release notes and `workshop_changenote.txt` mention the fix.
+- **Validation:** `tsc` and the production build, plus a quick check of the pattern against 11 weapon names. The owner chose to skip further testing and publish directly, so **not tested in the browser or in Arma**.
+- The v1.3.0 release package is built again with this fix; the earlier one must not be used.
+
+### 2026-12-31 — release: #21 merged, reply on issue #16
+
+- The owner merged PR #21 (`e584552`). `main` holds everything of #18 to #21; no remote branch has unmerged work.
+- Checked: the release page `v1.3.0` linked from the README still returns 404, and "Latest" on GitHub is v1.2.1. Both change when the v1.3.0 release is published.
+- Replied on #16 at the owner's request: fog of war is finished and merged, v1.3.0 is not downloadable yet, and what is not tested. The issue stays open until the release.
+- Open decision: fix the Katiba bug in Fire Control before signing v1.3.0, or later.
+
 ### 2026-12-31 — docs: "Who's Shooting" verified live and shown in the README (branch `docs/whos-shooting`)
 
 - **Verified in Arma by the owner (test build 4, Stratis, firefight with 19 units):** units that fire get the red pulsing ring, WEST and EAST. The function had never been tested or shown before. Code: `useRecentShooterIds` (window 2200 ms, checked once per second, so 2 to 3 s after a shot).
@@ -645,7 +660,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Backlog
 
-- [ ] Fire Control and projectile tracking treat the Katiba rifle as an anti-tank missile (2026-12-31): the `at` check in `getProjectileProfile` must match whole name parts and skip bullets (`B_...`). Repro: any firefight with EAST riflemen (Stratis, Station Mike-26); they appear in Fire Control with ETA 0 s.
+- [x] (2026-12-31, v1.3.0; not verified in Arma yet) Fire Control and projectile tracking treat the Katiba rifle as an anti-tank missile (2026-12-31): the `at` check in `getProjectileProfile` must match whole name parts and skip bullets (`B_...`). Repro: any firefight with EAST riflemen (Stratis, Station Mike-26); they appear in Fire Control with ETA 0 s.
 - [ ] Fog of war (2026-12-31): v1.3.0 is prepared; merge the pull request, sign the PBO, publish the GitHub release and the Workshop update. Still to test in Arma before the release: `description.ext`, multiplayer, the range modes, Arma in the background for more than 30 s, and a server restart during a mission.
 - [x] (2026-12-31, v1.3.0) Fog of war: new photo of the CBA menu in the README, with the lists per side.
 - [x] Install the .NET 9 SDK on the dev machine (done 2026-11-22, 9.0.321).

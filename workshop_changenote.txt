@@ -17,6 +17,7 @@ Fixes
 - ATH_showEast / ATH_showGuer / ATH_showCiv now really hide that side, not only its ORBAT tab
 - Units and vehicles removed by the mission no longer stay on the map
 - Captive or unconscious units keep the colour of their own side
+- Fire Control no longer lists soldiers who only fire a Katiba rifle
 
 Note
 - Tested in singleplayer. Not tested yet: multiplayer, description.ext and the range modes. Please report what you find on GitHub.

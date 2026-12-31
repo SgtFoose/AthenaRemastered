@@ -41,6 +41,7 @@ Not new, but never shown before: a unit that fires gets a red, pulsing ring for 
 - Units and vehicles that a mission removed stayed on the map forever
 - Groups without visible members were still counted in the left panel
 - Captive or unconscious units could show up as civilians
+- Fire Control listed soldiers who only fired a rifle, the Katiba
 
 Requested by a player in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16). Thank you!
 

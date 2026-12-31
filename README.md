@@ -64,6 +64,7 @@ You decide which units appear on the map. Until now the map showed every unit in
 - The map disappeared when the server received nothing from the game for more than 30 seconds, and did not come back until you restarted the mission. It now stays while Arma is running, and is cleared as soon as the mission ends. If the server runs on another PC than the game, the map comes back by itself.
 - After a restart of the server during a mission, the browser kept "waiting for a mission". The server now asks the game for it.
 - Captive or unconscious units could show up as civilians. They now keep the colour of their own side.
+- Fire Control listed soldiers who only fired a rifle, the Katiba. It now shows only missiles, rockets, shells and other tracked weapons.
 
 **Not changed:** `AthenaServer_x64.dll` is the same file as in v1.2.1. BattlEye still has to be off (`-noBE`).
 
