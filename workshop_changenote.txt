@@ -1,21 +1,25 @@
-v1.2.1 - Hotfix: Athena starts again in missions + performance
+v1.3.0 - Fog of war: you decide which units appear on the map
 
-IMPORTANT: v1.2.0 did not start in missions. Please make sure Steam has updated the mod, and restart the server (Server\AthenaRemastered.Server.exe).
+IMPORTANT: the map looks different after this update. You see your whole own side, but other sides only when your side has spotted them. To see everything again: set "Show other sides" to "Always" in CBA Addon Options, or use ATH_visOthers = 0 in description.ext. Restart the server after the update (Server\AthenaRemastered.Server.exe).
+
+New
+- Choose when units appear, for your own side and for the others: always, when spotted (live or last known position), within a range, when spotted or within a range, or never
+- A mode per side: give WEST, EAST, GUER or CIV its own rule, for example CIV never
+- Last known position: a contact you lost stays where it was last seen and slowly fades out
+- Choose who has to spot the enemy (your whole side or only your group) and how easily a unit counts as spotted
+- Set it in CBA Addon Options or in your mission's description.ext. CBA_A3 is optional: you only need it for the menu in the game.
+- The VISIBILITY block in the browser shows which rules are active
+- Shots, kills and waypoints don't give away hidden units
 
 Fixes
-- Athena starts again in every mission (v1.2.0 thought the mission was still the main menu)
-- No more FPS loss: live updates now run 4 times per second instead of every frame (tested with 66 units and 15 vehicles: same FPS as without Athena)
-- Exporting a large map no longer freezes the game
-- Tablets: projectile paths and the Fire Control panel now show live, also when the tablet clock is a few seconds off
-- Tablets: the map reconnects by itself after the screen was off (no F5 needed)
-- One Recent Shots entry per shot
-- Crew labels show the real seat (D: driver, G: gunner, C: commander)
-- M5 Sandstorm / artillery: follow-up shots use the real impact point and time of flight
-- Per-shot debug logging is off by default
-
-Thanks to Mrakos for the performance analysis.
+- The map no longer disappears during a mission when the game sends nothing for more than 30 seconds
+- After a server restart during a mission, the map comes back by itself
+- ATH_showEast / ATH_showGuer / ATH_showCiv now really hide that side, not only its ORBAT tab
+- Units and vehicles removed by the mission no longer stay on the map
+- Captive or unconscious units keep the colour of their own side
 
 Note
+- Tested in singleplayer. Not tested yet: multiplayer, description.ext and the range modes. Please report what you find on GitHub.
 - Do not load Bus's original "Athena - An Arma 2nd Screen Application" mod together with Athena Remastered. Both use the same internal name and get in each other's way.
 
 BattlEye

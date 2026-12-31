@@ -4,7 +4,7 @@ For mission makers and players who want to control which units appear on the Ath
 
 Hidden units are filtered inside Arma. They are never sent to the Athena server, so no browser or tablet can show them.
 
-> **Changed in the version after 1.2.1:** without any settings, the map shows your own side completely and other sides **only when your side has spotted them**. To see everything again, set `ATH_visOthers` to `0`.
+> **Changed in v1.3.0:** without any settings, the map shows your own side completely and other sides **only when your side has spotted them**. To see everything again, set `ATH_visOthers` to `0`.
 
 ## Where to set it
 

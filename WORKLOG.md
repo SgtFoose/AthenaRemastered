@@ -4,6 +4,18 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — release: v1.3.0 prepared (branch `release/v1.3.0`)
+
+- **Owner request:** the new menu photo in the README and the GitHub release notes, the usual version bump, the version under "Latest Release" with a link, and the Workshop release notes.
+- **Branch** `release/v1.3.0` starts from `feat/last-known-fade`, because PR #19 was not merged yet. Merging this one also brings in #18 and #19.
+- **Version 1.3.0** in `Frontend/src/version.ts`, `Frontend/package.json` (+ lock root), `Backend/AthenaRemastered.Server.csproj`, `Extension/config.h` (source only; the shipped DLL is unchanged), `@AthenaRemastered/mod.cpp` and `meta.cpp`. `CLAUDE.md` still said v1.1.6.
+- **Photo:** `Images/Athena Remastered v1.3.0 Fog of War Settings.jpg` (1600 px), taken by the owner with test build 4. The title bar with the profile name is cropped off and the photo metadata is gone. GUER "Within range" and 30 s are example values, so the caption says so. It replaces `Images/fog-of-war-addon-options.png`, which showed the old switches.
+- **README:** v1.3.0 is on top under "Latest Release" and links to the release page; the guide part is now the section "Fog of War". The test build instructions are gone (they are still in `docs/USER_GUIDE.md`).
+- **Other texts:** `CHANGELOG.md` 1.3.0, `.github/release-notes-template-v1.3.0.md`, `workshop_changenote.txt`, `workshop_description.txt` (v1.2.0 left the history; under Steam's 8000 characters), `docs/MISSION_SETTINGS.md`, `docs/USER_GUIDE.md`.
+- **Corrected:** the texts blamed the lost map on pausing the game. The live measurement showed that an Esc pause does not stop the frames, so they now name the condition in the code: nothing received for more than 30 seconds.
+- The texts say what is not tested in Arma: multiplayer, `description.ext`, the range modes, and Arma in the background for more than 30 s.
+- The link to the v1.3.0 release page works only after the owner publishes that release.
+
 ### 2026-12-31 — wrap-up: one pull request for the fog of war
 
 - Owner wants to stop for today and merge. One pull request from `feat/last-known-fade` to `main`; it contains everything of #18 (`feat/fog-of-war`), so only this one has to be merged.
@@ -618,8 +630,8 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Backlog
 
-- [ ] Fog of war (2026-12-31): merge the pull request, then version bump (1.3.0 suggested), signed build and release. Still to test in Arma before the release: `description.ext`, multiplayer, the range modes, Arma in the background for more than 30 s, and a server restart during a mission.
-- [ ] Fog of war: new screenshot of the CBA menu for the README, with default values; the current one shows the four old switches.
+- [ ] Fog of war (2026-12-31): v1.3.0 is prepared; merge the pull request, sign the PBO, publish the GitHub release and the Workshop update. Still to test in Arma before the release: `description.ext`, multiplayer, the range modes, Arma in the background for more than 30 s, and a server restart during a mission.
+- [x] (2026-12-31, v1.3.0) Fog of war: new photo of the CBA menu in the README, with the lists per side.
 - [x] Install the .NET 9 SDK on the dev machine (done 2026-11-22, 9.0.321).
 - [x] (2026-11-22, 1.2.1: events stamped with the device receive time) Safari vs Chrome sync drift on tablets. Projectile timing should not depend on the client clock: compute a server-clock offset or use server-relative times. Check SignalR reconnect/keep-alive behaviour on iOS Safari.
 - [x] Adopt the shared UI core from Web2 with an AR adapter (SignalR) and `appConfig` (`landmaskRowOrder: 'north-first'`) (branch `feat/adopt-shared-core`, pending the owner's live test).

@@ -116,7 +116,7 @@ The export is saved in `Documents\AthenaRemastered\MapCache` and used again next
 
 ## Fog of war: which units you see
 
-> New after v1.2.1. In v1.2.1 and older, the map always shows every unit.
+> New in v1.3.0. In v1.2.1 and older, the map always shows every unit.
 
 Without any settings, you see your whole own side. Units of other sides only appear **when your side has spotted them**. Shots, kills and waypoints follow the same rules, so they don't give away hidden units.
 
@@ -152,7 +152,7 @@ Sometimes a new feature is offered as a test build on [Releases](https://github.
 
 1. Install it like the [zip from GitHub](#zip-from-github), and **untick the Workshop version** in the Launcher.
 2. Start the server **from the test build's own `Server` folder**. The mod and the server must come from the same download.
-3. Check the version at the bottom of the left panel: a test build shows `-test` and a build code, for example `v1.2.1-test (a1b2c3d)`.
+3. Check the version at the bottom of the left panel: a test build shows `-test` and a build code, for example `v1.3.0-test (a1b2c3d)`.
 4. Test builds are not signed. Use them in singleplayer or on your own LAN; servers that check signatures will refuse them.
 
 To go back, untick the test build in the Launcher and tick the Workshop version again.
@@ -164,7 +164,7 @@ To go back, untick the test build in the Launcher and tick the Workshop version 
 | The page does not load | Check that the server console is open. Wait a few seconds and refresh. |
 | The server closes right away | Another Athena server may already be running on port 5000. Close it and try again. Details are in `Server\Logs\AthenaRemastered.latest-crash.log`. |
 | The map stays on the welcome screen | Start a mission. Check that the mod is ticked in the Launcher and that Arma was started with `-noBE`. |
-| The map is gone after a long pause | In v1.2.1 and test builds up to 3: restart the mission. Newer versions keep the map. |
+| The map disappears during a mission | In v1.2.1 and older: restart the mission. Since v1.3.0 the map stays. |
 | Arma says "Waiting for backend server" | Start `AthenaRemastered.Server.exe`. |
 | Arma says "Extension handshake failed", or the log says `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll` | BattlEye is still on. Start Arma with `-noBE`. |
 | Nothing works although everything is running | Check that Bus's original Athena mod is **not** loaded at the same time. |

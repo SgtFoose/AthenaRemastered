@@ -47,7 +47,7 @@ Arma 3 SQF → C++ Extension (callExtension) → Backend REST (POST /api/game/pu
 
 - **BattlEye:** the custom `AthenaServer_x64.dll` is **not** BattlEye-approved. AR therefore runs only locally or on servers without BattlEye (`-noBE`). See `docs/BATTLEYE_REGISTRATION_AND_RELEASE.md`.
 - **Because of the DLL, AR can do more than Athena Web 2:** active lazes, projectile tracking, killed/fired events, server settings.
-- Current version: **v1.1.6** (2026-03-21). Workshop id `3687225607`.
+- Current version: **v1.3.0** (2026-12-31). Workshop id `3687225607`.
 
 ## Relationship with Athena Web 2 (Web2)
 

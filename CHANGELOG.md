@@ -7,7 +7,9 @@ For each release, include a `### BattlEye Status` subsection with one of:
 - `Pending` (submitted, waiting on BattlEye)
 - `Not Submitted` (no submission yet)
 
-## [Unreleased]
+## [1.3.0] - 2026-12-31
+
+Fog of war: you decide which units appear on the map. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
 
 ### Changed
 - **The map no longer shows every unit by default.** Your own side is fully visible; units of other sides appear only while your side has spotted them. To get the old behaviour back, set "Show other sides" to "Always" in CBA Addon Options, or `ATH_visOthers = 0` in `description.ext`.
@@ -27,9 +29,12 @@ For each release, include a `### BattlEye Status` subsection with one of:
 - `ATH_showEast`, `ATH_showGuer` and `ATH_showCiv` only disabled the ORBAT tab; the units stayed on the map. They now hide the side completely, unless it is the player's own side.
 - Units and vehicles removed by the mission stayed on the map forever, frozen at their last position
 - Groups without visible members were still counted in the sidebar
-- The map disappeared when the game was paused for more than 30 seconds, and did not come back. It now stays while Arma is running, and is cleared as soon as the mission ends. If the server runs on another PC than the game, the map comes back by itself after the pause.
+- The map disappeared when the server received nothing from the game for more than 30 seconds, and did not come back until you restarted the mission. It now stays while Arma is running, and is cleared as soon as the mission ends. If the server runs on another PC than the game, the map comes back by itself.
 - After a restart of the server during a mission, the browser kept "waiting for a mission". The server now asks the game for it.
 - Captive or unconscious units could be shown as civilians; they now keep the side of their group
+
+### Known Limitations
+- Tested in Arma in singleplayer only. Not tested in Arma yet: multiplayer, the settings in `description.ext`, the range modes, and Arma in the background for more than 30 seconds.
 
 ### BattlEye Status
 - Not Submitted: `AthenaServer_x64.dll` unchanged since v1.1.5; use `-noBE`

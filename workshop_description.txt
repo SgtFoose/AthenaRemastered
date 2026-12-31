@@ -119,6 +119,15 @@ To see everything again: [b]ATH_visOthers = 0[/b]. Copy-paste examples: [url=htt
 
 [h1]Version History[/h1]
 
+[b]v1.3.0[/b] — December 31, 2026
+[list]
+[*] Fog of war: other sides appear only when your side has spotted them. Choose a mode for your own side, the other sides, or each side separately
+[*] Contacts at their last known position fade out
+[*] Settings in CBA Addon Options (CBA_A3 is optional) or description.ext
+[*] The map no longer disappears during a mission, and comes back after a server restart
+[*] Units removed by the mission no longer stay on the map
+[/list]
+
 [b]v1.2.1[/b] — November 22, 2026 (hotfix)
 [list]
 [*] Fixed: v1.2.0 did not start in missions
@@ -128,14 +137,6 @@ To see everything again: [b]ATH_visOthers = 0[/b]. Copy-paste examples: [url=htt
 [*] One Recent Shots entry per shot; crew labels show the real seat (D: / G: / C:)
 [*] M5 Sandstorm / artillery: follow-up shots use the real impact point and time of flight
 [*] Debug logging off by default
-[/list]
-
-[b]v1.2.0[/b] — November 22, 2026
-[list]
-[*] New map look from Athena Web 2: classic Athena colours, smoothed coastlines and contours, airport surfaces, trees and vehicle silhouettes
-[*] Collapsible sidebars, tablet layout and I-TGT target capture (T / middle mouse / SAVE TGT)
-[*] Exported maps are kept across updates (Documents\AthenaRemastered\MapCache)
-[*] Forest overlay matches Athena Desktop / Athena Web 2
 [/list]
 
 Older versions: see the [url=https://github.com/SgtFoose/AthenaRemastered/blob/main/CHANGELOG.md]full changelog on GitHub[/url].
