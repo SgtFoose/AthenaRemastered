@@ -4,6 +4,18 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — docs: "Who's Shooting" verified live and shown in the README (branch `docs/whos-shooting`)
+
+- **Verified in Arma by the owner (test build 4, Stratis, firefight with 19 units):** units that fire get the red pulsing ring, WEST and EAST. The function had never been tested or shown before. Code: `useRecentShooterIds` (window 2200 ms, checked once per second, so 2 to 3 s after a shot).
+- Screenshot `Images/Athena Remastered v1.3.0 Whos Shooting.jpg` in `README.md` (new part "Who's Shooting") and the v1.3.0 release notes; also mentioned in `workshop_description.txt` and `docs/USER_GUIDE.md`.
+- **Bug found in the same screenshot:** Fire Control lists riflemen (`UNIT` / `TGT` / 0 s). Cause: `getProjectileProfile` in `Frontend/src/extensions/projectileTracking.tsx` looks for the letters `at` anywhere in the weapon name to find anti-tank weapons, and `arifle_Katiba_ACO_pointer_F` contains them (K-**at**-iba). The other weapons in the screenshot don't match. Not fixed yet; see the backlog.
+
+### 2026-12-31 — release: v1.3.0 merged to `main`
+
+- The owner merged PR #20 with a merge commit (`439a35a`); #18 and #19 closed with it. `main` is identical to `release/v1.3.0`, and both new images load from `main`.
+- The release package was built from `4656c20`. After that only docs and an image changed, so the package matches `main`.
+- **Next:** the owner signs the PBO on the game PC; then the GitHub release `v1.3.0` and the Workshop update.
+
 ### 2026-12-31 — release: v1.3.0 prepared (branch `release/v1.3.0`)
 
 - **Owner request:** the new menu photo in the README and the GitHub release notes, the usual version bump, the version under "Latest Release" with a link, and the Workshop release notes.
@@ -633,6 +645,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Backlog
 
+- [ ] Fire Control and projectile tracking treat the Katiba rifle as an anti-tank missile (2026-12-31): the `at` check in `getProjectileProfile` must match whole name parts and skip bullets (`B_...`). Repro: any firefight with EAST riflemen (Stratis, Station Mike-26); they appear in Fire Control with ETA 0 s.
 - [ ] Fog of war (2026-12-31): v1.3.0 is prepared; merge the pull request, sign the PBO, publish the GitHub release and the Workshop update. Still to test in Arma before the release: `description.ext`, multiplayer, the range modes, Arma in the background for more than 30 s, and a server restart during a mission.
 - [x] (2026-12-31, v1.3.0) Fog of war: new photo of the CBA menu in the README, with the lists per side.
 - [x] Install the .NET 9 SDK on the dev machine (done 2026-11-22, 9.0.321).
