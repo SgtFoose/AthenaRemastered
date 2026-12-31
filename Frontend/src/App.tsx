@@ -8,6 +8,7 @@
  *   Fire Control (needs AR's extension DLL telemetry), plugged into the core
  *   map's extension slots
  * - `./components/EventFeed`: kill/shot feed in the right panel
+ * - `./components/VisibilityStatus`: which units the mission lets the map show
  *
  * Which world is shown: only the world of a LIVE mission (frame.mission set
  * by the game). Before 2026-11-22 the map also showed the backend's
@@ -18,6 +19,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 // Shared UI core (owned by Athena Web 2; do not edit here, re-sync instead)
 import { AthenaMap } from './core/components/AthenaMap'
+import { LastKnownFadeLayer } from './extensions/lastKnownFade'
 import { Sidebar } from './core/components/Sidebar'
 import { AppShell } from './core/components/AppShell'
 import { SidebarHeader } from './core/components/SidebarHeader'
@@ -35,6 +37,7 @@ import './core/styles/app.css'
 // AR-only parts
 import { useAthenHub } from './adapter/useAthenaHub'
 import { EventFeed } from './components/EventFeed'
+import { VisibilityStatus } from './components/VisibilityStatus'
 import {
   ProjectileTrackingLayers,
   FireControlPanel,
@@ -212,6 +215,7 @@ function App() {
             onDeleteAll={itgt.reset}
             onCopy={itgt.copy}
           />
+          {hasLiveTelemetry && <VisibilityStatus settings={serverSettings} />}
           <div className="panel-header">EVENTS</div>
           <EventFeed kills={recentKills} fired={recentFired} />
         </>
@@ -256,7 +260,8 @@ function App() {
           storedITgtTargets={itgt.targets}
           onStoreCursorITgt={itgt.store}
           isTouchInput={isTouchInput}
-          mapExtensions={(
+          mapExtensions={(<>
+            <LastKnownFadeLayer units={units} vehicles={vehicles} worldSize={worldSize} />
             <ProjectileTrackingLayers
               units={units}
               vehicles={vehicles}
@@ -267,7 +272,7 @@ function App() {
               worldSize={worldSize}
               onProjectileDebugChange={setProjectileDebugEntries}
             />
-          )}
+          </>)}
           overlayExtensions={<FireControlPanel entries={projectileDebugEntries} />}
         />
       </MapErrorBoundary>

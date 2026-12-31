@@ -4,6 +4,8 @@
 
 [![Steam Workshop](https://img.shields.io/badge/Steam_Workshop-Subscribe-blue?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607)
 
+**[New in v1.3.0: fog of war](#fog-of-war)** · **[User guide](docs/USER_GUIDE.md)** (install, start, tablets, controls, troubleshooting) · **[Visibility settings](docs/MISSION_SETTINGS.md)** (fog of war, `description.ext`) · **[Releases](https://github.com/SgtFoose/AthenaRemastered/releases)** · **[Changelog](CHANGELOG.md)**
+
 ## Featured Video
 
 <p align="center">
@@ -19,7 +21,71 @@
 
 ## Latest Release
 
-> **v1.2.1 (hotfix):** v1.2.0 did not start in missions. v1.2.1 fixes that, removes the FPS cost (live updates 4× per second, tested with 66 units and 15 vehicles), stops map exports from freezing the game, and makes projectile tracking work live on tablets. Do not load Bus's original Athena mod at the same time. See the [CHANGELOG](CHANGELOG.md).
+### [v1.3.0 — fog of war](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.3.0) (2026-12-31)
+
+You decide which units appear on the map. Until now the map showed every unit in the mission; now you see your own side, and the others only when your side has spotted them. Hidden units are filtered inside Arma and never reach the server, so no browser or tablet can show them. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
+
+<p align="center">
+  <a href="https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.3.0">
+    <img src="Images/Athena%20Remastered%20v1.3.0%20Fog%20of%20War%20Settings.jpg" alt="CBA Addon Options in Arma 3 with the Athena Remastered visibility settings: a mode for your own side, for the other sides, and for WEST, EAST, GUER and CIV separately" width="760">
+  </a>
+</p>
+<p align="center"><em>The settings in CBA Addon Options, on the SERVER tab. Two values are an example, not the default: GUER is shown within range, and last known positions are kept for 30 seconds.</em></p>
+
+<p align="center">
+  <img src="Images/Athena%20Remastered%20v1.3.0%20All%20Sides%20Visible.jpg" alt="Athena Remastered map of Stratis with vehicles of all four sides and the VISIBILITY block set to always" width="760">
+</p>
+<p align="center"><em>The map of Stratis with <strong>Show other sides</strong> on <strong>Always</strong>: WEST in blue, EAST in red, GUER in green and CIV in purple. The VISIBILITY block on the right shows the active rules.</em></p>
+
+**[Download v1.3.0](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.3.0)** · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607) · [Change the settings](#change-what-you-see) · [Do I need CBA_A3?](#with-or-without-cba_a3) · [Example for `description.ext`](#example-for-mission-makers)
+
+**Changed**
+- **The map no longer shows every unit by default.** You see your whole own side. Units of other sides, including friendly GUER and civilians, appear only while your side has spotted them. To see everything again, set **Show other sides** to **Always** (`ATH_visOthers = 0`).
+- Shots, kills and waypoints follow the same rules, so they don't give away hidden units:
+  - shots by units you can't see are not shown
+  - a kill is shown when you could see the victim or made the kill yourself; a victim that was not on your map is called "Unknown unit"
+  - waypoints are shown for your own group, and for a side that is set to "always"
+- Units appear and disappear faster: the game checks who is visible every 2 seconds instead of every 5.
+
+**Added**
+- Choose when units appear, separately for your own side and for the other sides: always, when spotted (live or last known position), within a range, when spotted or within a range, or never
+- **A mode per side:** give WEST, EAST, GUER or CIV its own rule, for example EAST when spotted and CIV never. Without one, a side follows **Show other sides**.
+- Choose who has to spot the enemy: your whole side (default) or only your group
+- Detection threshold: how well a unit must be known before it counts as spotted (Arma's `knowsAbout` scale from 0 to 4, default 1.5)
+- "Last known position": a marker stays where the unit was last seen and slowly fades out, in 2 minutes by default
+- All settings work as mission parameters in `description.ext` and in CBA Addon Options. CBA_A3 stays optional.
+- `ATH_showWest`, next to the existing EAST, GUER and CIV switches
+- **VISIBILITY** in the right panel shows which rules are active. It is read-only, so a tablet can't switch off the fog of war of a mission.
+
+**Fixed**
+- `ATH_showEast`, `ATH_showGuer` and `ATH_showCiv` only disabled the ORBAT tab, while the units stayed on the map. They now really hide that side, unless it is your own.
+- Units and vehicles that a mission removed stayed on the map forever
+- Groups without visible members were still counted in the left panel
+- The map disappeared when the server received nothing from the game for more than 30 seconds, and did not come back until you restarted the mission. It now stays while Arma is running, and is cleared as soon as the mission ends. If the server runs on another PC than the game, the map comes back by itself.
+- After a restart of the server during a mission, the browser kept "waiting for a mission". The server now asks the game for it.
+- Captive or unconscious units could show up as civilians. They now keep the colour of their own side.
+
+**Not changed:** `AthenaServer_x64.dll` is the same file as in v1.2.1. BattlEye still has to be off (`-noBE`).
+
+**Known limitations**
+- Tested in Arma in singleplayer only. Not tested in Arma yet: multiplayer, the settings in `description.ext`, the range modes, and Arma in the background for more than 30 seconds. [Help us test](#help-us-test).
+
+### v1.2.1 — hotfix (2026-11-22)
+
+Everyone on v1.2.0 should update: that version did not start in missions.
+
+**Fixed**
+- Athena did not start in missions (v1.2.0)
+- FPS loss during missions: live positions are now sent at most 4 times per second instead of on every frame (tested with 66 units and 15 vehicles)
+- The game froze while exporting the heights of a large map
+- Tablets showed projectile tracks and the Fire Control panel late, never, or only after a refresh
+- After an interruption, such as a tablet screen going off, the page now reconnects by itself
+- M5 Sandstorm rockets are now tracked to their impact point
+
+**Known limitations**
+- Do not load Bus's original Athena mod at the same time: both use the same internal addon name
+- Rockets and artillery without a laser: the first shot of a fire mission is an estimate; later shots use the real impact point
+- Zoomed out, vehicle silhouettes and unit labels can overlap
 
 ### v1.2.0 — the classic Athena look, rebuilt
 
@@ -60,6 +126,131 @@ See also the [v1.1.6 feature overview](docs/v1.1.6-preview.md).
 ![Athena Remastered Objects Rendering](Images/Athena%20Remastered%20Objects%20Rendering.png)
 
 </details>
+
+## Fog of War
+
+Choose which units appear on the map, for your own side and for the others. New in v1.3.0; [Latest Release](#latest-release) lists everything that changed.
+
+### With or without CBA_A3
+
+**Why CBA_A3?** Arma has no settings menu for mods. CBA_A3 is a free community mod that adds one, *Addon Options*. Athena only uses it for that menu, so it is optional.
+
+- **You need it** to change the settings yourself in the game, or in missions you did not make.
+- **You don't need it** if the defaults suit you, or if the mission sets everything in `description.ext`.
+
+| | Without CBA_A3 | With CBA_A3 |
+|---|---|---|
+| Fog of war works | Yes, with the default settings | Yes, with the default settings |
+| Change it in the game menu | No | Yes, also during a mission |
+| Change it in missions made by others | No: you get the mission's settings, or the defaults | Yes, unless the mission sets that value itself |
+| Set it in your own mission (`description.ext`) | Yes | Yes, and it takes priority over the menu |
+| Change it with a mission script | Yes | Use the menu or `description.ext` instead: CBA manages these values |
+| Multiplayer | The admin picks the mission's parameters in the lobby | The server's values apply to everyone |
+
+**Limitations**
+
+- With CBA_A3, a player on a server can't change the settings for only themselves. This is on purpose: otherwise anyone could switch off the fog of war.
+- A value in `description.ext` always wins. If a change in the menu has no effect, the mission probably sets that value.
+- CBA_A3 is a separate mod, so a server that checks mods must allow it.
+- The browser only shows the settings; it can't change them, with or without CBA_A3.
+- Not tested yet: multiplayer, and a server that runs CBA_A3 but not Athena.
+
+### Change what you see
+
+**While playing (needs [CBA_A3](https://github.com/CBATeam/CBA_A3)):** open **Addon Options** in the pause menu, choose **Athena Remastered** and use the **SERVER** tab (in singleplayer too). The map follows within a few seconds. In multiplayer the server's values apply to everyone.
+
+[What the menu looks like](#latest-release)
+
+**In your own mission:** add the names below as parameters to `description.ext`. They take priority over CBA.
+
+| In CBA Addon Options | In `description.ext` | What it does | Default |
+|---|---|---|---|
+| Show own side | `ATH_visOwn` | When units of your own side appear (mode 0 to 5) | `0` |
+| Show other sides | `ATH_visOthers` | When units of all other sides appear (mode 0 to 5) | `1` |
+| Spotted by | `ATH_visSpottedBy` | Who has to spot the other sides: `0` your whole side, `1` only your group | `0` |
+| Spotted: detection threshold | `ATH_visThreshold` | 0 to 4, higher is harder to spot. In `description.ext` use tenths: `15` = 1.5 | `1.5` |
+| Range (m) | `ATH_visRange` | Distance for modes 3 and 4 | `1000` |
+| Last known position: keep for (s) | `ATH_visMemory` | How long a marker stays in mode 2 | `120` |
+| Show WEST / EAST / GUER / CIV | `ATH_visWest`, `ATH_visEast`, `ATH_visGuer`, `ATH_visCiv` | Each side can have its own mode: `-1` = same as **Show other sides**, or mode `0` to `5`. Ignored for your own side | `-1` |
+| *(only in `description.ext`)* | `ATH_showWest`, `ATH_showEast`, `ATH_showGuer`, `ATH_showCiv` | Older switch: `0` = never show that side, unless it is your own | `1` |
+
+| Mode | A unit is shown... |
+|---|---|
+| `0` | always |
+| `1` | while it is spotted, at its live position |
+| `2` | live while in sight, then fading out at its last known position |
+| `3` | within the range |
+| `4` | when it is spotted or within the range |
+| `5` | never |
+
+You, your own group and everyone in your vehicle are always shown. Units of your own side always count as spotted by your group, whatever **Spotted by** says.
+
+**Seeing an enemy yourself is not always enough**, not even through binoculars: Arma has to register him as known first, and that takes longer at a distance. In our first test, the unit appeared in Athena when it turned red on the in-game map. Lower the detection threshold to show units sooner.
+
+| Goal | Settings |
+|---|---|
+| Everything visible, as in v1.2.1 and older | `ATH_visOthers = 0` |
+| Contacts stay where you last saw them for 5 minutes | `ATH_visOthers = 2`, `ATH_visMemory = 300` |
+| Only your own side | `ATH_visOthers = 5` |
+| No civilians, the rest when spotted | `ATH_visCiv = 5` |
+| Friendly GUER always, enemies when spotted | `ATH_visGuer = 0` |
+| Only what your own group has spotted | `ATH_visOwn = 1`, `ATH_visSpottedBy = 1` |
+
+### Example for mission makers
+
+You play EAST and only want to see the EAST and GUER units your own group is aware of. Put this in `description.ext` in your mission folder. If the file already has a `class Params`, add the inner classes to it; a second `class Params` causes an error.
+
+<details>
+<summary>Show the example</summary>
+
+```cpp
+class Params
+{
+    class ATH_visOwn
+    {
+        title = "Athena: show own side";
+        values[] = {0, 1, 2, 3, 4, 5};
+        texts[] = {"Always", "Spotted (live)", "Spotted (last known position)", "Within range", "Spotted or within range", "Never"};
+        default = 1;
+    };
+    class ATH_visOthers
+    {
+        title = "Athena: show other sides";
+        values[] = {0, 1, 2, 3, 4, 5};
+        texts[] = {"Always", "Spotted (live)", "Spotted (last known position)", "Within range", "Spotted or within range", "Never"};
+        default = 1;
+    };
+    class ATH_visSpottedBy
+    {
+        title = "Athena: other sides spotted by";
+        values[] = {0, 1};
+        texts[] = {"My whole side", "Only my group"};
+        default = 1;
+    };
+    class ATH_showWest
+    {
+        title = "Athena: allow WEST on the map";
+        values[] = {0, 1};
+        texts[] = {"No", "Yes"};
+        default = 0; // 0 = WEST never appears; use 1 to see WEST units you have spotted
+    };
+};
+```
+
+</details>
+
+In multiplayer the admin can change these in the lobby under *Parameters*. In singleplayer the `default` values are used. [Visibility settings](docs/MISSION_SETTINGS.md) has blocks for the other settings, more examples and notes for scripters.
+
+### Help us test
+
+These parts are not tested in Arma yet:
+
+1. **Multiplayer:** does it also work when another player leads your group, and for enemies spotted by other players on your side?
+2. **`description.ext`:** do the settings of your mission take effect, and do they win over CBA?
+3. **Within range:** do units appear and disappear at the distance you set?
+4. **Arma in the background** for more than 30 seconds (alt-tab): is the map still there?
+
+Post your result in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16): your side, singleplayer or multiplayer, your settings (the **VISIBILITY** block), what you expected and what you saw.
 
 ## Migration Status
 
@@ -103,7 +294,7 @@ Athena Remastered runs alongside Arma 3 and provides a real-time tactical overvi
 - **Event feed** — real-time kill feed and shot tracking
 - **ORBAT panel** — Order of Battle view showing all groups organized by faction
 - **Multi-device support** — connect multiple browsers/tablets to a single session
-- **Server admin controls** — mission makers can toggle visibility of EAST/GUER/CIV sides
+- **Fog of war** (since v1.3.0) — choose which units appear, for your own side and for the others: always, when spotted, within range or never. See [Fog of War](#fog-of-war)
 
 ## How It Works
 
@@ -113,7 +304,7 @@ Arma 3 SQF  →  AthenaServer_x64.dll  →  Local server (ASP.NET Core)  →  Br
 
 | Component | Technology | What it does |
 |-----------|-----------|--------------|
-| **Mod** | SQF scripts | Collect units, vehicles, groups, events and map data in the mission |
+| **Mod** | SQF scripts | Collect units, vehicles, groups, events and map data in the mission; hide the units you may not see |
 | **Extension** | C++ DLL | Loaded by Arma 3 via `callExtension`; passes the data to the local server |
 | **Backend** | ASP.NET Core 9 | Keeps the current state and sends it to all browsers in real time via SignalR (WebSockets) |
 | **Frontend** | React 19 + Vite + Leaflet | Draws the interactive tactical map in any modern browser |
@@ -128,10 +319,12 @@ The easiest way to get started:
 2. Open the server folder: `C:\Program Files (x86)\Steam\steamapps\common\Arma 3\!Workshop\@Athena Remastered\Server`
 3. Run `AthenaRemastered.Server.exe` — this starts the backend and serves the frontend
 4. Open `http://localhost:5000` in your browser
-5. Launch Arma 3 with the mod enabled (via Arma 3 Launcher or `-mod=@AthenaRemastered`)
+5. Launch Arma 3 with the mod enabled and BattlEye off (`-noBE`)
 6. Start a mission — the map will populate automatically
 
 > **BattlEye:** the extension DLL is not on BattlEye's allowlist (unchanged since v1.1.5). Use `-noBE` for singleplayer and LAN, or play on servers without BattlEye. See [Migration Status](#migration-status).
+
+The [user guide](docs/USER_GUIDE.md) has every step in detail, including tablets, test builds and troubleshooting.
 
 If you do not see the `!Workshop` folder in File Explorer, Windows is hiding it:
 
@@ -166,7 +359,10 @@ If you want to build from source or contribute, follow the steps below.
 
 ```
 git clone https://github.com/SgtFoose/AthenaRemastered.git
+cd AthenaRemastered
 ```
+
+For the fog of war test version, also run `git checkout feat/fog-of-war`.
 
 ### 2. Start the backend
 
@@ -189,13 +385,22 @@ npm run dev
 
 The frontend starts on `http://localhost:5173`.
 
-> **Shortcut:** Run `.\launch.ps1` to start both at once.
+> **Shortcut:** After the first `dotnet build` in `Backend` and `npm install` in `Frontend`, run `.\launch.ps1` to start both at once. It first closes every running Athena server and every other `dotnet` process.
+>
+> **Server EXE instead:** `.\publish.ps1` builds `publish\AthenaRemastered.Server.exe`, which serves the map on `http://localhost:5000`.
 
 ### 4. Set up the Arma 3 mod
 
-1. Copy the `@AthenaRemastered` folder into your Arma 3 directory
-2. Launch Arma 3 with: `-mod=@AthenaRemastered -filePatching`
-3. Start or join a mission — Athena will begin streaming automatically
+1. Unpack the extension and pack the addon. The repository contains neither `AthenaServer_x64.dll` (only a zip) nor `athena.pbo`:
+
+   ```powershell
+   Expand-Archive "@AthenaRemastered\AthenaServer_x64.zip" "@AthenaRemastered" -Force
+   .\pack-pbo.ps1 -SourceDir "$PWD\@AthenaRemastered\addons\athena" -OutPbo "$PWD\@AthenaRemastered\addons\athena.pbo"
+   ```
+
+2. Copy the `@AthenaRemastered` folder into your Arma 3 directory
+3. Launch Arma 3 with: `-mod=@AthenaRemastered -filePatching -noBE`
+4. Start or join a mission — Athena will begin streaming automatically
 
 If you are running a DLL-based build and see `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll`, BattlEye is still blocking extension load for that launch profile.
 
@@ -212,15 +417,15 @@ Multiple devices can connect simultaneously and will all show the same live view
 
 | Control | Action |
 |---------|--------|
-| **Scroll wheel** | Zoom in/out |
+| **Scroll wheel** / slider on the right | Zoom in/out |
 | **Click & drag** | Pan the map |
-| **Zoom slider** | Vertical slider on the left edge |
-| **MAP tab** | Toggle map layers (roads, contours, locations, groups, vehicles, units) and switch render style |
-| **ORBAT tab** | View Order of Battle — all groups and units organized by faction |
-| **Click a location** (sidebar) | Pan the map to that location |
-| **Click a group/unit** (ORBAT) | Pan the map to that group or unit |
+| **T** or middle-click (**SAVE TGT** on a tablet) | Store the map position as an I-TGT target |
+| **MAP tab** | Map style, map layers (units and vehicles are off at the start), Follow Active Player |
+| **LOCATIONS tab** | Click a place to go there |
+| **ORBAT tab** | Visible groups per side; click a group to go there |
+| **VISIBILITY** (right panel) | Shows which units the mission lets you see (since v1.3.0) |
 
-At low zoom levels, only group markers are shown. Zoom in past ~2× to see individual units and vehicles.
+More in the [user guide](docs/USER_GUIDE.md#using-the-map).
 
 ## Repository Structure
 
@@ -238,12 +443,6 @@ AthenaRemastered/
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
-## Next Release Preview
-
-Follow current work for the upcoming version here:
-
-- [v1.1.6 Preview](docs/v1.1.6-preview.md)
-
 ## Reporting Issues
 
 - **Bug reports** — Open an issue on [GitHub Issues](https://github.com/SgtFoose/AthenaRemastered/issues) using the Bug Report template
@@ -251,10 +450,7 @@ Follow current work for the upcoming version here:
 
 ## Troubleshooting
 
-- **Error:** `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll`
-- **Cause:** BattlEye blocks extension DLLs that are not on its allowlist, and `AthenaServer_x64.dll` is not on it.
-- **Solution:** Start Arma with `-noBE` for singleplayer and LAN. If BattlEye has to stay on, use [Athena Web 2](https://github.com/SgtFoose/Athena-Web-2), which uses the approved DLL in Bus's original mod.
-- **Release gate:** See [docs/BATTLEYE_REGISTRATION_AND_RELEASE.md](docs/BATTLEYE_REGISTRATION_AND_RELEASE.md) for submission details and release process.
+See [Troubleshooting](docs/USER_GUIDE.md#troubleshooting) in the user guide. The most common cause is BattlEye: if the log says `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll`, start Arma with `-noBE`. If BattlEye has to stay on, use [Athena Web 2](https://github.com/SgtFoose/Athena-Web-2), which uses the approved DLL in Bus's original mod. Background for developers: [docs/BATTLEYE_REGISTRATION_AND_RELEASE.md](docs/BATTLEYE_REGISTRATION_AND_RELEASE.md).
 
 ## Tester Guide: RPT and Publish
 
@@ -284,12 +480,10 @@ cd AthenaRemastered
 .\publish.ps1
 ```
 
-2. Rebuild PBO and sign with Arma tools:
-  - Build addon PBO with Addon Builder
-  - Sign each PBO with the project key so every .pbo has a matching .bisign
+2. Pack the addon with `pack-pbo.ps1` (see [Set up the Arma 3 mod](#4-set-up-the-arma-3-mod)) and sign `athena.pbo` with the project key
 3. Validate addon folder content before upload:
-  - athena.pbo and athena.fixed.pbo are present
-  - both have matching .bisign files
+  - athena.pbo is present, with a matching .bisign that is newer than the PBO
+  - no other PBO (older packages also had an `athena.fixed.pbo`)
 4. Copy/sync outputs to the mod distribution folder:
   - @AthenaRemastered\addons
   - @AthenaRemastered\Server\wwwroot

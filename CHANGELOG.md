@@ -7,6 +7,38 @@ For each release, include a `### BattlEye Status` subsection with one of:
 - `Pending` (submitted, waiting on BattlEye)
 - `Not Submitted` (no submission yet)
 
+## [1.3.0] - 2026-12-31
+
+Fog of war: you decide which units appear on the map. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
+
+### Changed
+- **The map no longer shows every unit by default.** Your own side is fully visible; units of other sides appear only while your side has spotted them. To get the old behaviour back, set "Show other sides" to "Always" in CBA Addon Options, or `ATH_visOthers = 0` in `description.ext`.
+- Shots, kills and waypoints follow the same rules, so they don't give away hidden units. A victim that was not on your map is called "Unknown unit" in the kill feed.
+- The game checks which units are visible every 2 seconds instead of every 5
+
+### Added
+- Fog of war: choose for your own side and for the other sides when units appear: always, when spotted (live or last known position), within a range, when spotted or within a range, or never. Full guide with examples: `docs/MISSION_SETTINGS.md`
+- A mode per side (`ATH_visWest`, `ATH_visEast`, `ATH_visGuer`, `ATH_visCiv`), for example EAST when spotted and CIV never. By default a side follows "Show other sides".
+- Contacts at their last known position fade out until they disappear
+- Choose who has to spot the enemy (your whole side or only your group) and the detection threshold (`knowsAbout`, default 1.5)
+- The settings are also available in CBA Addon Options. CBA_A3 stays optional.
+- `ATH_showWest` parameter, next to the existing EAST, GUER and CIV ones
+- A read-only VISIBILITY block in the right sidebar shows which rules are active
+
+### Fixed
+- `ATH_showEast`, `ATH_showGuer` and `ATH_showCiv` only disabled the ORBAT tab; the units stayed on the map. They now hide the side completely, unless it is the player's own side.
+- Units and vehicles removed by the mission stayed on the map forever, frozen at their last position
+- Groups without visible members were still counted in the sidebar
+- The map disappeared when the server received nothing from the game for more than 30 seconds, and did not come back until you restarted the mission. It now stays while Arma is running, and is cleared as soon as the mission ends. If the server runs on another PC than the game, the map comes back by itself.
+- After a restart of the server during a mission, the browser kept "waiting for a mission". The server now asks the game for it.
+- Captive or unconscious units could be shown as civilians; they now keep the side of their group
+
+### Known Limitations
+- Tested in Arma in singleplayer only. Not tested in Arma yet: multiplayer, the settings in `description.ext`, the range modes, and Arma in the background for more than 30 seconds.
+
+### BattlEye Status
+- Not Submitted: `AthenaServer_x64.dll` unchanged since v1.1.5; use `-noBE`
+
 ## [1.2.1] - 2026-11-22
 
 Hotfix for v1.2.0, which did not start in missions. Everyone on v1.2.0 should update.

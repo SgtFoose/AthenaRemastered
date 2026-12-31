@@ -47,7 +47,7 @@ Arma 3 SQF → C++ Extension (callExtension) → Backend REST (POST /api/game/pu
 
 - **BattlEye:** the custom `AthenaServer_x64.dll` is **not** BattlEye-approved. AR therefore runs only locally or on servers without BattlEye (`-noBE`). See `docs/BATTLEYE_REGISTRATION_AND_RELEASE.md`.
 - **Because of the DLL, AR can do more than Athena Web 2:** active lazes, projectile tracking, killed/fired events, server settings.
-- Current version: **v1.1.6** (2026-03-21). Workshop id `3687225607`.
+- Current version: **v1.3.0** (2026-12-31). Workshop id `3687225607`.
 
 ## Relationship with Athena Web 2 (Web2)
 
@@ -109,7 +109,12 @@ Arma launch: `-mod=@AthenaRemastered -filePatching -noBE`.
 
 **Known DLL fixes already applied:** CRLF trim in `LoadConfig()`; `StripArmaStr()` in `json_builder.h`.
 
-**Server settings** come only from mission params: `description.ext` → `BIS_fnc_getParamValue` → `put settings` → backend → SignalR (read-only in the browser).
+**Visibility settings (fog of war)**: `ATH_visOwn`, `ATH_visOthers`, `ATH_visWest/East/Guer/Civ` (-1 = as others), `ATH_visSpottedBy`, `ATH_visThreshold`, `ATH_visRange`, `ATH_visMemory`, `ATH_showWest/East/Guer/Civ`; user guide in `docs/MISSION_SETTINGS.md`.
+- Order: mission param (`description.ext`) → missionNamespace variable (CBA Addon Options via `initSettings.sqf`, or a script) → default. Read by `Mission/getVisibilitySettings.sqf`.
+- Units are filtered **in game**: `monitorScope.sqf` → `Mission/filterVisible.sqf` → `ATHENA_SCOPE_UNITS`. New exporters and event handlers must respect that list and `ATH_frozen` (unit drawn at its last known position), otherwise they leak hidden units.
+- `ATH_fnc_VisibilityMode` decides which mode applies to a side. Use it instead of comparing sides yourself.
+- The backend removes units and vehicles that miss 3 frames (`GameStateService.PutUpdateEnd`), contacts whose `LastKnownAge` reached 1, and everything on `put missionend` or after 30 s without frames (`ExpireStaleMission`; 30 min while Arma runs on the same PC, because a pause also stops the frames). Frames without a known mission make it ask for the mission again. `extensions/lastKnownFade.tsx` fades by `lastKnownAge`.
+- `put settings` (showEast, showGuer, showCiv, visOwn, visOthers, visRange, showWest, visSpottedBy, visThreshold, visWest, visEast, visGuer, visCiv, ownSide) only informs the browser, which is read-only on purpose.
 
 **AR map cache:** `%USERPROFILE%\Documents\AthenaRemastered\MapCache\{world}\` (`roads.json`, `trees.json`, `forests.json`, `locations.json`, `structures.json`, `elevations.json`, plus `last-world.txt`); override with `ATHENA_MAPCACHE_DIR`. `PutWorldInfo()` loads it and only queues exports for missing parts. Before 1.2.0 it lived in `MapCache\` beside the EXE; `MapCacheService` copies that legacy folder over once at startup.
 

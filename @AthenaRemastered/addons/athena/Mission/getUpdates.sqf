@@ -4,9 +4,42 @@ private ["_units", "_vehicles", "_posX", "_posY", "_posZ", "_idGroup", "_idVehic
 _units    = player getVariable ["ATHENA_SCOPE_UNITS", []];
 _vehicles = player getVariable ["ATHENA_SCOPE_VEHICLES", []];
 
+//Fog of war: how much of its memory time a contact at its last known position has used,
+//0 (just lost) to 1 (about to disappear). The browser fades the marker with it. 0 = live.
+//ATH_visActive holds the settings of the current filter pass; element 3 is the memory in seconds.
+private _memoryS = ((missionNamespace getVariable ["ATH_visActive", []]) param [3, 120]) max 1;
+private _lastKnownAge = {
+        params ["", "", "", "_lastSeen"];
+        (((time - _lastSeen) / _memoryS) max 0) min 1
+};
+
 //Get unit updates
 if(!isNil "_units") then {
         {
+                //Fog of war, "last known position" (filterVisible.sqf): send where the unit was
+                //last seen instead of where it is. No speed and no laser: both are live data.
+                private _frozen = _x getVariable ["ATH_frozen", []];
+                if !(_frozen isEqualTo []) then {
+                        _frozen params ["_lastPos", "_lastDir", "_lastVehicle"];
+                        _idVehicle = if (isNull _lastVehicle) then { '' } else { _lastVehicle call BIS_fnc_netID };
+                        "AthenaServer" callExtension ["put",
+                                [
+                                "updateunit",
+                                _x call BIS_fnc_netID,
+                                (group _x) call BIS_fnc_netID,
+                                _idVehicle,
+                                _lastPos select 0,
+                                _lastPos select 1,
+                                _lastPos select 2,
+                                _lastDir,
+                                0,
+                                0,
+                                0,
+                                false,
+                                _frozen call _lastKnownAge]];
+                        continue;
+                };
+
                 //pos
                 (getPosASL _x) params ["_posX", "_posY", "_posZ"];
 
@@ -82,8 +115,10 @@ if(!isNil "_units") then {
 //Get vehicle updates
 if(!(isNil "_vehicles")) then {
         {
-                //pos
-                (getPosASL _x) params ["_posX", "_posY", "_posZ"];
+                //pos; a vehicle at its last known position (see above) stands still there
+                private _frozen = _x getVariable ["ATH_frozen", []];
+                private _isFrozen = !(_frozen isEqualTo []);
+                (if (_isFrozen) then { _frozen select 0 } else { getPosASL _x }) params ["_posX", "_posY", "_posZ"];
 
                 //push update
                 "AthenaServer" callExtension ["put",
@@ -93,7 +128,8 @@ if(!(isNil "_vehicles")) then {
                         _posX,
                         _posY,
                         _posZ,
-                        getDir _x,
-                        speed _x]];
+                        if (_isFrozen) then { _frozen select 1 } else { getDir _x },
+                        if (_isFrozen) then { 0 } else { speed _x },
+                                if (_isFrozen) then { _frozen call _lastKnownAge } else { 0 }]];
         } forEach _vehicles;
 };

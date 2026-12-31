@@ -4,6 +4,9 @@ private ["_vehicles", "_idVehicle", "_class", "_crew", "_idUnit", "_role"];
 //get vehicles
 _vehicles = player getVariable ["ATHENA_SCOPE_VEHICLES", []];
 
+//tracked units, to leave hidden crew out of the crew list (fog of war)
+private _trackedUnits = player getVariable ["ATHENA_SCOPE_UNITS", []];
+
 //check vehicles
 if (count _vehicles == 0) exitWith { true };
 
@@ -35,9 +38,11 @@ if (count _vehicles == 0) exitWith { true };
 
         //populate crew array
         {
-                _idUnit = (_x select 0) call BIS_fnc_netID;
-                _role = _x select 1;
-                _crew pushBack [_idUnit, _role];
+                if ((_x select 0) in _trackedUnits) then {
+                        _idUnit = (_x select 0) call BIS_fnc_netID;
+                        _role = _x select 1;
+                        _crew pushBack [_idUnit, _role];
+                };
         } forEach fullCrew _x;
 
         //push vehicle

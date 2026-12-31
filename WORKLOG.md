@@ -4,6 +4,97 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — release: v1.3.0 prepared (branch `release/v1.3.0`)
+
+- **Owner request:** the new menu photo in the README and the GitHub release notes, the usual version bump, the version under "Latest Release" with a link, and the Workshop release notes.
+- **Branch** `release/v1.3.0` starts from `feat/last-known-fade`, because PR #19 was not merged yet. Merging this one also brings in #18 and #19.
+- **Version 1.3.0** in `Frontend/src/version.ts`, `Frontend/package.json` (+ lock root), `Backend/AthenaRemastered.Server.csproj`, `Extension/config.h` (source only; the shipped DLL is unchanged), `@AthenaRemastered/mod.cpp` and `meta.cpp`. `CLAUDE.md` still said v1.1.6.
+- **Photo:** `Images/Athena Remastered v1.3.0 Fog of War Settings.jpg` (1600 px), taken by the owner with test build 4. The title bar with the profile name is cropped off and the photo metadata is gone. GUER "Within range" and 30 s are example values, so the caption says so. It replaces `Images/fog-of-war-addon-options.png`, which showed the old switches.
+- **Second image from the owner:** `Images/Athena Remastered v1.3.0 All Sides Visible.jpg`, the Stratis map in test build 4 with other sides on "Always", in the README and the release notes. It still shows the test label `v1.2.1-test (38b3373)` in the sidebar. The player name on the map is already in the public v1.2.0 screenshot, so it was left in.
+- **README:** v1.3.0 is on top under "Latest Release" and links to the release page; the guide part is now the section "Fog of War". The test build instructions are gone (they are still in `docs/USER_GUIDE.md`).
+- **Other texts:** `CHANGELOG.md` 1.3.0, `.github/release-notes-template-v1.3.0.md`, `workshop_changenote.txt`, `workshop_description.txt` (v1.2.0 left the history; under Steam's 8000 characters), `docs/MISSION_SETTINGS.md`, `docs/USER_GUIDE.md`.
+- **Corrected:** the texts blamed the lost map on pausing the game. The live measurement showed that an Esc pause does not stop the frames, so they now name the condition in the code: nothing received for more than 30 seconds.
+- The texts say what is not tested in Arma: multiplayer, `description.ext`, the range modes, and Arma in the background for more than 30 s.
+- **Release package** `C:\AthenaRemastered-test\AthenaRemastered-Workshop-v1.3.0` built from the release commit (the later commit changes only docs and an image): release build without test label, PBO **unsigned** (SHA256 `EE7310F6…`), DLL `3DE7F325…` unchanged, Workshop texts and `PUBLISH-INSTRUCTIONS.txt` included. Built with the commands of `publish.ps1 -Release`, outside the repo.
+- **Validation** on a copy of the packaged server: 41 checks passed, 0 failed (pause, Arma closed, older addon, mission end, server restart, replay 11/11, end-to-end 13/13). `tsc` clean, SQF balance 32 files, 50 doc links and all images OK. **Not run in Arma:** this exact package; the live tests were done with test build 4.
+- The link to the v1.3.0 release page works only after the owner publishes that release.
+
+### 2026-12-31 — wrap-up: one pull request for the fog of war
+
+- Owner wants to stop for today and merge. One pull request from `feat/last-known-fade` to `main`; it contains everything of #18 (`feat/fog-of-war`), so only this one has to be merged.
+- Backlog: Map Style Ground / Pilot extended with what the original Athena Desktop shows; the open fog of war tests and the README screenshot added.
+- The alt-tab test of test build 4 was not done; it is in the backlog.
+
+### 2026-12-31 — backend: pause measured live in Arma (test build 4)
+
+- Watched the game PC's server for 75 s (read-only, build `38b3373`) after the owner paused the mission with Esc. The mission stayed known and the map stayed.
+- **Finding:** frames kept coming during the pause, 18-19 per 5 s, the normal rate. So an Esc pause does **not** stop `EachFrame`, and the earlier suspicion that such a pause caused the lost mission is wrong. This run therefore did not exercise the new pause handling.
+- **Remaining suspects for the lost mission:** Arma without focus or minimised (alt-tab), or the server restarted during the mission; the browser keeps showing the old map data in both cases. Both are covered by the fix in the simulated tests, not yet seen in Arma.
+
+### 2026-12-31 — fog of war: fade measured live in Arma (test build 3)
+
+- The owner asked to watch along on the game PC's server over the LAN. Read-only: `GET /api/game/state` once per second for 40 s, and a screenshot of the page (`v1.2.1-test (ba71e94)`, Stratis, "last known position", memory time 30 s).
+- **Verified:** a lost CIV contact kept its position while `lastKnownAge` rose evenly from 0.08 to 0.99 in 27 s, and was gone a second later. An EAST contact in sight stayed at age 0. An EAST contact that had expired came back when it was spotted again.
+- **Test build 4 uploaded as a draft** (`fog-of-war-test-4` on `38b3373`, zip SHA256 `15D7E046…C85BD8`): 33 checks passed on the server from the extracted zip. The pause fix still has to be tested in Arma.
+
+### 2026-12-31 — backend: recover a lost mission ("Connected to server - waiting for a mission")
+
+- **Symptom (owner, test build 3):** the browser stays on the welcome screen while the server console shows a steady stream of `updateunit` / `updatevehicle` / `updateend`. The sidebar still lists Stratis map data (2,635 road segments), so the server had known the mission and expired it.
+- **Cause:** the addon reports its mission once, at mission start. `ExpireStaleMission` clears it after 30 s without frames, and a restarted server never had it; later frames did not bring it back. Suspicion: the game was paused longer than 30 s (it is not verified that a paused game stops the `EachFrame` updates). Not caused by the fog of war: `init.sqf` and the expiry are the same as in v1.2.1.
+- **Fix:** `GameStateService.RequestMissingMission`: frames without a known mission make the server queue a `mission` request, at most every 5 s. `monitorRequests.sqf` already handles it, so no change in the addon.
+- **Validation:** simulated addon, server started halfway through a mission and a 36 s gap: mission, world and unit come back, asked for exactly once. The same restart test fails on build 3. Replay 11/11, Release build 0 warnings. **Not tested in Arma yet.**
+- **Workaround in build 3:** restart the mission while the server keeps running. Confirmed by the owner: the map loads again.
+- **Second step (owner: the pause problem has to be solved):** the map should not disappear during a pause at all.
+  - `getMission.sqf` sends `missionend` when the mission display closes (`Unload` of IDD 46) and announces that with an extra argument of `mission`. `PutMissionEnd` clears the map right away.
+  - `BroadcastService.IsArmaRunning`: a silent mission stays while Arma runs on the same PC, at most 30 minutes as a safety net. Arma closed, an older addon, or a server on another PC: 30 s as before, and the first step brings the map back.
+- **Verified in Arma by the owner (build 3):** GUER on "Always" is shown, so a mode per side works; a lost EAST contact fades out ("ok works").
+- **Validation of the second step:** Release build 0 warnings, `tsc` clean, SQF balance 32 files, 41 checks passed: pause of 38 s with a process named `arma3_x64` (map stays, continues without a new request), Arma closed and an older addon (gone after 30 s), mission end (empty right away, a late update does not bring it back), server restart, replay 11/11, end-to-end 13/13. In the first run the pause and closed checks did not run: port 5061 is blocked by `fetch`; repeated on 5071. **Not tested in Arma yet:** whether `Unload` of the mission display fires in every way a mission can end.
+- **Test build 4** is made from this state: draft pre-release `fog-of-war-test-4`, notes in `.github/release-notes-fog-of-war-test-4.md`. Builds 2 and 3 stay on the releases page as drafts.
+
+### 2026-12-31 — Fog of war test build 3: contents and release notes
+
+- Owner request: put test build 3 on GitHub as a new draft pre-release next to build 2. Contents: the entry below. Notes: `.github/release-notes-fog-of-war-test-3.md`.
+- **Package** `C:\AthenaRemastered-test\fog-of-war-test-3\AthenaRemastered-fog-of-war-test-3.zip` (51.9 MB, SHA256 `950EB596…98CD48`), built from `ba71e94`: PBO 32 files, **unsigned**, DLL `3DE7F325…` unchanged. Built with the commands of `publish.ps1`, in parallel and outside the repo, so the tracked `Server/wwwroot` stays untouched.
+- **Validation** on the server from the extracted zip: end-to-end browser test 13/13, replay 11/11; same files as build 2 plus `TEST-INSTRUCTIONS.md`. **Not run in Arma yet.**
+- **Failed first upload:** the owner only saw `TEST-INSTRUCTIONS.md` in the zip. `tar.exe` reads an argument starting with `@` as an archive name, so the script fell back to `./@AthenaRemastered`, and Windows Explorer hides entries starting with `./`. Rebuilt with .NET `ZipFile` and plain names, extracted with the Explorer engine: 182 files, all identical to the source. Lesson: check a package with Explorer (`Shell.Application`), not only with `tar`.
+- GitHub **draft** pre-release `fog-of-war-test-3` on `ba71e94`; not public until the owner publishes it. Build 2 stays as it is.
+- **Verified in Arma (photo from the owner):** the addon loads and Addon Options shows the four lists Show WEST / EAST / GUER / CIV, all on "Same as Show other sides". Values changed in build 2 were kept (other sides Always, range 0).
+- **To verify in game:** whether a mode per side works, the fade, and `description.ext`. A new screenshot of the menu is needed for the README.
+
+### 2026-12-31 — fog of war: fading contacts, a mode per side, stale-data check (branch `feat/last-known-fade`)
+
+- **Owner feedback from the live test:** "last known position" works, but should fade out; the map must never show things that are gone; GUER units are missing on the Athena map; CIV is in Athena but not on the in-game map; players want options per side, and clear instructions about CBA_A3.
+- **Fade:** `getUpdates.sqf` sends the used share of the memory time (0..1) as an extra argument of `updateunit` / `updatevehicle`; the backend passes it on as `lastKnownAge`; new `Frontend/src/extensions/lastKnownFade.tsx` lowers the opacity to 15%. `src/core/` and the DLL are unchanged.
+- **Mode per side:** `ATH_visWest/East/Guer/Civ` (-1 = as `ATH_visOthers`). New `getVisibilityMode.sqf`, used by `filterVisible.sqf`, `getGroups.sqf` and `sendSettings.sqf`. In CBA the four checkboxes became lists; `ATH_show*` still works as a mission parameter. The VISIBILITY block shows sides that differ.
+- **Stale data, reviewed:** a periodic check already existed (`BroadcastService`, every 5 s, clears everything after 30 s without frames), units and vehicles go after 3 missed frames, and a browser without a connection shows none. Added: the server also drops a contact whose memory time is over, in case the game's own loop is delayed.
+- **GUER, explained:** in the end-to-end test GUER units arrive and are drawn in green. The owner then set "Show other sides" to Always in game (test build 2) and saw all units, GUER included. So nothing is broken in the chain; with the spotted modes the GUER units did not count as spotted yet (their `knowsAbout` value was not measured). Mission makers and players who always want to see friendly GUER can use the new `ATH_visGuer = 0`.
+- **Related fix:** `getUnits.sqf` sent `side _x`, which turns CIV for captive or unconscious units; it now sends the side of the group, like the filter.
+- **Docs:** "With or without CBA_A3" (when, why, options, limitations), the mode per side and the fade in `README.md`, `docs/MISSION_SETTINGS.md`, `docs/USER_GUIDE.md`, `CHANGELOG.md` and `CLAUDE.md`. The README screenshot still shows the old switches; a new one is needed after the next test build.
+- **Validation:** Release build 0 warnings / 0 errors; `tsc -b` clean; `eslint` 9 errors, none in the files added or changed here except the 2 known ones in `App.tsx`; SQF balance 32 files OK; replay 11/11; settings of older addons still understood over SignalR; end-to-end test in a real browser 13/13 (all sides, fade, expiry, no flicker in 362 samples, map empty 31 s after the game stops). The first run failed 2 checks: a faded contact was briefly opaque when the map opened; fixed by registering the listener earlier. **Not run in Arma:** the fade, the mode per side and the CBA lists.
+
+### 2026-12-31 — fog of war: first live test of test build 2 in Arma, approved for `main`
+
+- **What:** the owner installed test build 2 (`248be0d`) on the game PC as a local mod, with the Workshop version unticked and BattlEye off. Singleplayer, Stratis, player on WEST, EAST units far away with a move order towards the player.
+- **Verified in game (reported by the owner):**
+  - The mod loads, the DLL connects ("backend server connected") and the map data of Stratis loads.
+  - Distant EAST units are not on the map, and the ORBAT tab EAST lists no units. WEST units are shown.
+  - An approaching EAST unit was first not on the map, even while the player watched it through binoculars. Later, as it came closer, it did appear.
+- **Suspicion, not measured:** the binocular case is the detection threshold (`knowsAbout` still below 1.5 at that distance), not a bug. The owner was given a debug console watch line that lists distance, group and side `knowsAbout` per EAST unit.
+- **Measured by the owner:** 703 m from the player to the static unit; an approaching quad at 508 m. The `knowsAbout` values were not reported, so the threshold is not confirmed yet.
+- **In-game map (owner):** the approaching quad first shows up there as a purple circle with a purple question mark. Suspicion: a contact whose side or type the game has not identified yet. It then changed to a purple vehicle icon while Athena still did not show it. So the in-game map shows a contact earlier than Athena does with the default threshold of 1.5, and Athena did not give this one away early. At about 100 m it turned red on the in-game map and appeared in Athena at the same time.
+- **Conclusion so far (one unit):** with 1.5, Athena follows the moment the game identifies the side. Advice: keep 1.5 as the default; a lower value would probably show the side too early. The `knowsAbout` value itself was not read, and 100 m may be late for players, so more measurements are welcome. Idea for later: show unidentified contacts as a neutral "?" marker.
+- **Contact lost (owner):** with the player far away behind a hill, the unit stays on the in-game map and in Athena. Expected for mode 1 (spotted, live): a unit is shown for as long as the game knows it. How long that lasts was not measured. Open: does Athena keep following the live position while the in-game map holds the last known one? The code sends the live position in mode 1.
+- **CBA Addon Options, verified with a screenshot:** with CBA_A3 loaded, the category "Athena Remastered" lists all 10 settings with the right defaults (own side Always, other sides When spotted (live position), My whole side, 1.5, 1000 m, 120 s, all sides allowed). They are on the SERVER tab; CLIENT is greyed out, as intended with `_isGlobal = 1`. Verified by the owner: after setting "Show other sides" to Always during the mission, Athena shows the EAST units while the in-game map shows none. Not verified yet: switching back, and the other modes. The original screenshot (8.5 MB, shows the profile name) stays uncommitted; a crop of only the menu is in the README as `Images/fog-of-war-addon-options.png`.
+- **Docs (owner request):** seeing an enemy yourself is not always enough; Arma has to register it first. The owner compared this with the in-game map. Worded as "usually", because it is not verified that both use the same threshold.
+- **Not verified yet:** the `knowsAbout` value at which units appear, and when they disappear again. The version label and the VISIBILITY block were not reported yet.
+- **Checked in the code:** no hardcoded install paths in the extension, backend or addon; the DLL reads `AthenaServerSettings.txt` from its own folder, so an install on another drive is fine.
+- **Decision (owner):** approved for `main`. Pull request from `feat/fog-of-war`; the owner merges. Not tested at that point: multiplayer, `description.ext`, switching back, and the modes last known position, range, spotted or range, and never.
+- **Files:** `Images/fog-of-war-addon-options.png` (new), `README.md`, `docs/USER_GUIDE.md`, `docs/MISSION_SETTINGS.md`, `.github/release-notes-fog-of-war-test-2.md`, `WORKLOG.md`. Documentation only.
+
+### 2026-12-31 — merge: `main` (PR #17, Migration Status) into `feat/fog-of-war`
+- PR #17 merged by the owner (`2cb636b`). Conflicts in `README.md` (3) and `WORKLOG.md` (1) resolved: both sides kept, with the link to Migration Status and the Athena Web 2 advice added to the newer README text.
+- Documentation only: the code is the same as in test build 2 (`248be0d`), so no new build is needed.
+
 ### 2026-12-31 — docs: Migration Status corrected (branch `docs/migration-status`, from `main`)
 - Owner request: work on "Migration Status" for `main`. Read as the README section, not as a request to build a DLL-free Athena Remastered.
 - **Finding:** the README announced an "in-progress" move to a DLL-free pipeline in four places, and "How It Works" described that pipeline as if it existed. It does not:
@@ -15,6 +106,84 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 - `docs/BATTLEYE_REGISTRATION_AND_RELEASE.md`: the DLL-free release mode and its checks removed; the DLL gate is unchanged.
 - **Open question for the owner:** `CHANGELOG.md` says for v1.1.5 that this DLL (`3DE7F325…`) was submitted to BattlEye, but every version after that says "Not Submitted" for the same file. The README only says the DLL is not approved. Changelog left as is.
 - Validation: relative links and anchors in the changed docs, 0 broken. Text only, nothing to build.
+
+### 2026-12-31 — docs: README with fog of war changelog and instructions
+- Owner request: a detailed changelog and instructions in the README of `feat/fog-of-war`.
+- `README.md`: new section "Next Version: Fog of War" (status, changelog, installing the test build, settings and modes, `description.ext` example, what to test). v1.2.1 is now a full list instead of one paragraph.
+- Developer steps corrected:
+  - the DLL has to be unpacked and the PBO packed first (neither is in the repository), and `-noBE` was missing
+  - `launch.ps1` needs a first build and closes every `dotnet` process
+  - the publish steps no longer ask for `athena.fixed.pbo`; v1.2.1 shipped only `athena.pbo`
+- `CHANGELOG.md` (Unreleased): added the shots/kills/waypoints rules and the 2-second check.
+- Validation: 48 relative links and anchors, 0 broken; the unpack and pack commands ran in a scratch copy (31 files packed). Not run: the resulting mod in Arma.
+
+### 2026-12-31 — Fog of war test build 2: "spotted by" and detection threshold
+- **Why:** GitHub issue #16 asks for detection by the player's **side** (`side player knowsAbout _unit >= 1.5`, "or a configurable threshold"). Test build 1 used the player's group at 0.5. The owner approved both settings and replacing the draft release of build 1.
+- **New settings** (mission param or CBA, like the others):
+  - `ATH_visSpottedBy`: 0 = whole side (new default), 1 = own group
+  - `ATH_visThreshold`: `knowsAbout` 0..4, default 1.5. Replaces the script variable `ATHENA_SPOTTED_MIN`.
+- Mission parameters: values above 4 are read as tenths (15 = 1.5), because `values[]` only takes whole numbers in Arma 3 (search summary of https://community.bistudio.com/wiki/param1, not tried in game).
+- Units of the **own** side are always judged by the own group. Assumption: a side always knows its own units, so "spotted by my side" would show them all.
+- `filterVisible.sqf`: knowledge = the higher of `player knowsAbout` and `side knowsAbout`. For "last known position" the other groups are represented by their leaders only, to limit the cost per pass. `ATHENA_VISDBG` now logs `groupKnows`, `sideKnows`, the threshold and `bySide`.
+- `put settings` has two more values, [7] and [8] (`sendSettings.sqf`, `GameController.cs`, `GameState.cs`, `useAthenaHub.ts`). The VISIBILITY block names who has to spot and shows the threshold.
+- Docs updated: `MISSION_SETTINGS.md`, `USER_GUIDE.md`, `CHANGELOG.md`, `CLAUDE.md`, `workshop_description.txt` (7527 characters), release notes renamed to `.github/release-notes-fog-of-war-test-2.md`.
+- Reply posted on issue #16 as `SgtFoose` (owner's request): explains the v1.2.1 bug and that a test build is coming.
+- **Validation on the dev laptop:**
+  - `dotnet build` Release 0 warnings, 0 errors; `tsc -b` OK; `eslint` the same 2 known errors in `App.tsx`
+  - replay 11/11 passed; `settings` with 3, 7 and 9 values checked over SignalR
+  - 40 relative doc links, 0 broken; SQF bracket check 31 files OK
+  - **The SQF has still not run in Arma.**
+- **Test package** `C:\AthenaRemastered-test\fog-of-war-test-2\AthenaRemastered-fog-of-war-test-2.zip` (51.9 MB, SHA256 `1708EE43…F9EA7F`), built from `248be0d`:
+  - UI label `v1.2.1-test (248be0d)`, PBO 31 files, **unsigned**, DLL `3DE7F325…` unchanged
+  - server started from the extracted zip: 11/11 replay checks passed, the VISIBILITY block shows "when spotted by your side (live)" and "1.5 of 4"
+  - tracked `Server/wwwroot` restored after `publish.ps1`
+- To push with it: GitHub **draft** pre-release `fog-of-war-test-2` on `248be0d`, replacing the draft of build 1. Not public until the owner publishes it.
+- **To verify in game**, on top of the list in the entry below: whether 1.5 feels right, and whether `side knowsAbout` is complete on a multiplayer client.
+
+### 2026-12-31 — docs: user guide on GitHub + fog of war test build 1
+- Owner approved the commit and a test build, and asked for detailed, up-to-date user instructions on GitHub.
+- New `docs/USER_GUIDE.md`: install (Workshop / zip), start, tablets, first export, controls, fog of war, updating, test builds, troubleshooting, reporting. Controls checked against the code.
+- `README.md`: links to the guides at the top. Outdated parts fixed:
+  - "How It Works" described a DLL-free pipeline that does not exist
+  - BattlEye notes still named v1.1.6 / v1.2.0
+  - the zoom slider is on the right, and only groups in ORBAT are clickable
+  - the "Next Release Preview" still pointed to v1.1.6 (removed)
+- `.github/release-notes-fog-of-war-test-1.md`: notes for the test build (what's new, install, what to test, how to report).
+- GitHub issue #16 (opened 2026-12-30) asks for the same feature. It proposes the knowledge of the whole **side** at `knowsAbout >= 1.5`; this build uses the player's **group** at 0.5. (Settled in test build 2, see above.)
+- The active `gh` account on this laptop was not `SgtFoose`; every call uses the `SgtFoose` login explicitly.
+- Validation: all relative links and anchors in `README.md` and both guides resolve.
+- **Test package** `C:\AthenaRemastered-test\fog-of-war-test-1\AthenaRemastered-fog-of-war-test-1.zip` (51.9 MB, SHA256 `1E6D1E1A…3C3D73`), built from `f66a0ec` with `publish.ps1` + `pack-pbo.ps1`:
+  - UI label `v1.2.1-test (f66a0ec)`, PBO 31 files, **unsigned** (the old `.bisign` is left out), DLL `3DE7F325…` unchanged
+  - first zip had `./` in front of every entry, which Explorer can show wrongly; rebuilt without it
+  - server started from the extracted zip: 11/11 replay checks passed, VISIBILITY block shown
+  - tracked `Server/wwwroot` restored after `publish.ps1`
+- Branch pushed; GitHub **draft** pre-release `fog-of-war-test-1` on `f66a0ec` with the zip. Not public until the owner publishes it. No Workshop update.
+
+### 2026-12-31 — Fog of war: configurable unit visibility (branch `feat/fog-of-war`)
+- **Request:** GitHub issue #16 (source confirmed by the owner afterwards; first logged as a Workshop request). The player is on EAST and wants to see only the EAST and GUER units they are aware of, asks how `description.ext` hides sides, and suggests a fog of war mode via mission params, CBA or the web UI.
+- Checked against GitHub first (owner's question): the working tree equalled `main` `e2590cc`; only the local `main` pointer was 2 commits behind, now fast-forwarded.
+- **Findings in v1.2.1:**
+  - `ATH_showEast/Guer/Civ` only disabled the ORBAT tab (`serverSettings` is used in `Sidebar.tsx` only); the units stayed on the map
+  - the params were documented only in a comment in `sendSettings.sqf`
+  - the backend never dropped a unit the game stopped reporting, except on death
+- **Owner decisions:** `description.ext` + optional CBA, browser stays read-only; live and last known position both offered; default = own side always, other sides live when spotted (changes the map for all current users).
+- **SQF** (`@AthenaRemastered/addons/athena/`):
+  - new `Mission/getVisibilitySettings.sqf` (param → CBA/script variable → default), `Mission/filterVisible.sqf` (the filter), `initSettings.sqf` (CBA Addon Options, called by CBA through `Extended_PreInit_EventHandlers` in `config.cpp`)
+  - `monitorScope.sqf`: applies the filter, runs every 2 s instead of 5 s, resends changed settings; scope 64 is not filtered
+  - `getUpdates.sqf`, `getUnits.sqf`: last known position instead of live data for lost contacts
+  - `getVehicles.sqf`: hidden crew left out; `getGroups.sqf`: waypoints only for the own group and for sides with mode 0 (the plan only covered other sides; the own side follows the same rule, otherwise a waypoint reveals where a hidden friendly group is going)
+  - `handleFired.sqf`, `handleKilled.sqf`: nothing reported about units whose live position is hidden
+- **Backend:** `GameStateService.cs` removes units and vehicles missing for 3 frames, leaves out groups without visible members and units without a position, and shows "Unknown unit" for a victim it only knows by net id. `ServerSettings` extended (`GameState.cs`, `GameController.cs`); older addons that send 3 values still work.
+- **Frontend (AR-owned files, no core change):** `components/VisibilityStatus.tsx` in the right panel, `ArServerSettings` in `adapter/useAthenaHub.ts`, `App.tsx`.
+- **Docs:** new `docs/MISSION_SETTINGS.md`; updated `README.md`, `CHANGELOG.md` (Unreleased), `CLAUDE.md`, `.github/copilot-instructions.md`, `workshop_description.txt` (below the 8000-character limit; publish it only together with the new version).
+- No DLL change. Version number not bumped yet (suggested: 1.3.0).
+- **Validation on the dev laptop (no Arma here):**
+  - `dotnet build "Athena Remastered.sln" -c Release`: 0 warnings, 0 errors; `tsc -b` and `vite build` OK
+  - `eslint` on `App.tsx`, `adapter`, `components`: 2 `set-state-in-effect` errors in `App.tsx`, the same 2 as on `main`
+  - replayed `put` calls against a temporary server (port 5055, own cache folder): 11/11 checks passed (a unit survives 2 missed frames, is gone after 3 with its vehicle, group and laze, and returns when spotted again); `settings` with 3 and 7 values and the kill name checked over SignalR
+  - headless Edge screenshot: the VISIBILITY block shows the right text
+  - SQF: only a bracket/string balance check (31 files OK). **The SQF has not run in Arma yet.**
+- **To verify in game** (the Bohemia wiki blocks automated reading, so these rest on search summaries): `targetKnowledge` last-seen values, the detection threshold (`ATH_visThreshold` since test build 2), whether distant own-side units count as known, multiplayer with another player as group leader, `disableRemoteSensors`, and a server with CBA but without Athena. Tuning aid: `ATHENA_DEBUG_VIS` → `ATHENA_VISDBG` lines in the RPT.
 
 ### 2026-11-22 — release: v1.2.1 published (GitHub + Steam Workshop)
 - PR #14 merged (`9d774cf`).
@@ -464,6 +633,8 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Backlog
 
+- [ ] Fog of war (2026-12-31): v1.3.0 is prepared; merge the pull request, sign the PBO, publish the GitHub release and the Workshop update. Still to test in Arma before the release: `description.ext`, multiplayer, the range modes, Arma in the background for more than 30 s, and a server restart during a mission.
+- [x] (2026-12-31, v1.3.0) Fog of war: new photo of the CBA menu in the README, with the lists per side.
 - [x] Install the .NET 9 SDK on the dev machine (done 2026-11-22, 9.0.321).
 - [x] (2026-11-22, 1.2.1: events stamped with the device receive time) Safari vs Chrome sync drift on tablets. Projectile timing should not depend on the client clock: compute a server-clock offset or use server-relative times. Check SignalR reconnect/keep-alive behaviour on iOS Safari.
 - [x] Adopt the shared UI core from Web2 with an AR adapter (SignalR) and `appConfig` (`landmaskRowOrder: 'north-first'`) (branch `feat/adopt-shared-core`, pending the owner's live test).
@@ -488,3 +659,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 - [ ] README/About in Web2's structure.
 - [ ] Rename AR's addon (CfgPatches `athena`, PBO prefix `\athena\`, `ATH_fnc_*`) so it can run next to Bus's Athena mod (Web2 users load both); guard `init.sqf` against a double start; document the conflict until then.
 - [ ] Map Style Ground / Pilot rework (shared core, implemented in Web2 and synced; owner request 2026-11-22): **Ground** = height map for ground troops, **Pilot** = black-and-white height map (dark = low, light = high) so pilots see peaks and valleys at a glance. 2D is fine as is.
+  - Asked again 2026-12-31: 2D is good, but Ground and Pilot make no sense as they are. Reference: Bus's original Athena Desktop, video "Athena - New Export Process" by bus, https://www.youtube.com/watch?v=HPmHO-DTrUo, at [8:40](https://www.youtube.com/watch?v=HPmHO-DTrUo&t=520s), [8:59](https://www.youtube.com/watch?v=HPmHO-DTrUo&t=539s) and [9:02](https://www.youtube.com/watch?v=HPmHO-DTrUo&t=542s). It has three Render Mode buttons: map, colour heights and greyscale heights.
+  - **Ground (8:40):** solid colour bands per height with hard edges: green for low land, yellow for higher ground; the button suggests red for the highest. Roads (light brown), buildings (blue-grey), place names, the grid and light blue sea stay readable on top.
+  - **Pilot (8:59, 9:02):** smooth greyscale without bands: near-black at sea level, white on the peaks. Thin light roads, dark green forest blocks, light blue sea with a darker edge along the coast.
+  - The modes are `heatmap1` and `heatmap2` in `src/core/`, so the work starts in Athena Web 2.

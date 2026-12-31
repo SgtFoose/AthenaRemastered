@@ -31,23 +31,57 @@ public class GameStateService
     /// </summary>
     public static readonly TimeSpan MissionStaleTimeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// The same limit while Arma is still running. No frames then usually means that the
+    /// game is paused, so the map stays: nothing moves during a pause. The limit is only a
+    /// safety net for when the end of the mission was not reported.
+    /// </summary>
+    public static readonly TimeSpan MissionPausedTimeout = TimeSpan.FromMinutes(30);
+
+    /// <summary>True when the addon reports the end of the mission (<c>put missionend</c>).</summary>
+    private bool _reportsMissionEnd;
+
     /// <summary>UTC time of the last mission/frame received from the game.</summary>
     private DateTime _lastFrameUtc = DateTime.MinValue;
 
     /// <summary>
     /// Clears the live mission when the game stopped sending frames for longer
-    /// than <see cref="MissionStaleTimeout"/>, and broadcasts an empty frame so
+    /// than <see cref="MissionStaleTimeout"/> (<see cref="MissionPausedTimeout"/> while
+    /// Arma is running and reports mission ends), and broadcasts an empty frame so
     /// connected browsers return to their welcome screen instead of showing
     /// stale units forever. Called periodically by <see cref="BroadcastService"/>.
     /// </summary>
     /// <param name="nowUtc">Current UTC time (injected for testability).</param>
+    /// <param name="isArmaRunning">Tells whether the game runs on this PC; only called for a silent mission.</param>
     /// <returns>True when a mission was expired.</returns>
-    public bool ExpireStaleMission(DateTime nowUtc)
+    public bool ExpireStaleMission(DateTime nowUtc, Func<bool> isArmaRunning)
     {
-        if (Mission == null || nowUtc - _lastFrameUtc <= MissionStaleTimeout) return false;
+        var silence = nowUtc - _lastFrameUtc;
+        if (Mission == null || silence <= MissionStaleTimeout) return false;
+        // Older addons don't report the end of a mission, so there "paused" can't be told from "ended".
+        if (_reportsMissionEnd && silence <= MissionPausedTimeout && isArmaRunning()) return false;
 
         _log.LogInformation("No game frames for {Seconds:F0}s; expiring mission '{Mission}' on '{World}'",
-            (nowUtc - _lastFrameUtc).TotalSeconds, Mission.Name, Mission.World);
+            silence.TotalSeconds, Mission.Name, Mission.World);
+        ClearMission();
+        return true;
+    }
+
+    /// <summary>
+    /// The mission ended, was aborted or restarts (<c>put missionend</c>): clears the map right away.
+    /// </summary>
+    public void PutMissionEnd()
+    {
+        if (Mission == null) return;
+        _log.LogInformation("Mission '{Mission}' ended", Mission.Name);
+        // A last update may still arrive; don't ask for the ended mission because of it.
+        _missionRequestedUtc = DateTime.UtcNow;
+        ClearMission();
+    }
+
+    /// <summary>Drops the mission with all its live data and sends browsers an empty frame (welcome screen).</summary>
+    private void ClearMission()
+    {
         Mission = null;
         World = null;
         _groups.Clear(); _units.Clear(); _vehicles.Clear(); _lazes.Clear();
@@ -61,7 +95,27 @@ public class GameStateService
         OnExportStatus?.Invoke(GetExportStatus());
 
         OnFrame?.Invoke(BuildFrame());
-        return true;
+    }
+
+    /// <summary>Pause between two requests for the mission, so a slow answer isn't asked for twice.</summary>
+    private static readonly TimeSpan MissionRequestInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>UTC time of the last request for the mission.</summary>
+    private DateTime _missionRequestedUtc = DateTime.MinValue;
+
+    /// <summary>
+    /// Asks the game to report its mission again when frames arrive while no mission is
+    /// known. The addon reports it only once, at mission start, so without this browsers
+    /// kept waiting for a mission after the server was restarted during one, or after a
+    /// pause longer than <see cref="MissionStaleTimeout"/>. monitorRequests.sqf answers
+    /// "mission" with <c>put mission</c>, which starts the normal loading chain.
+    /// </summary>
+    private void RequestMissingMission(DateTime nowUtc)
+    {
+        if (Mission != null || nowUtc - _missionRequestedUtc < MissionRequestInterval) return;
+        _missionRequestedUtc = nowUtc;
+        _log.LogInformation("Frames received without a mission; asking the game for it");
+        EnqueueRequest(new ExtensionRequest { Command = "mission", Client = "server", Data = [] });
     }
 
     // ── Live state ──────────────────────────────────────────────────────────
@@ -126,7 +180,7 @@ public class GameStateService
     // ── PUT handlers (called by the extension endpoint) ──────────────────────
 
     public void PutMission(string name, string author, string world,
-                           string desc, bool isMulti, string player, string steamId)
+                           string desc, bool isMulti, string player, string steamId, bool reportsMissionEnd)
     {
         Mission = new Mission
         {
@@ -134,6 +188,7 @@ public class GameStateService
             Description = desc, IsMulti = isMulti,
             Player = player, SteamId = steamId
         };
+        _reportsMissionEnd = reportsMissionEnd;
         _lastFrameUtc = DateTime.UtcNow; // a fresh mission is live; frames keep it alive
         // New mission — clear old state including geometry
         _groups.Clear(); _units.Clear(); _vehicles.Clear(); _lazes.Clear();
@@ -164,7 +219,7 @@ public class GameStateService
                         string rank, bool isActivePlayer, bool hasMediKit,
                         string wpPrimary, string wpSecondary, string wpHandgun)
     {
-        var existing = _units.GetValueOrDefault(id) ?? new Unit { Id = id };
+        var existing = _units.GetValueOrDefault(id) ?? new Unit { Id = id, LastFrame = _frameNumber };
         existing.GroupId = groupId; existing.LeaderId = leaderId; existing.VehicleId = vehicleId;
         existing.PlayerName = playerName; existing.SessionId = sessionId; existing.SteamId = steamId;
         existing.Name = name; existing.Faction = faction; existing.Side = side;
@@ -178,20 +233,21 @@ public class GameStateService
 
     public void PutVehicle(string id, string cls, List<CrewMember> crew)
     {
-        var existing = _vehicles.GetValueOrDefault(id) ?? new Vehicle { Id = id };
+        var existing = _vehicles.GetValueOrDefault(id) ?? new Vehicle { Id = id, LastFrame = _frameNumber };
         existing.Class = cls; existing.Crew = crew;
         _vehicles[id] = existing;
     }
 
     public void PutUpdateUnit(string id, string groupId, string vehicleId,
                               double x, double y, double z, double dir, double speed,
-                              double laserX, double laserY, bool laserActive)
+                              double laserX, double laserY, bool laserActive, double lastKnownAge)
     {
         if (_units.TryGetValue(id, out var u))
         {
             u.GroupId = groupId; u.VehicleId = vehicleId;
             u.PosX = x; u.PosY = y; u.PosZ = z;
-            u.Dir = dir; u.Speed = speed;
+            u.Dir = dir; u.Speed = speed; u.LastKnownAge = lastKnownAge;
+            u.LastFrame = _frameNumber; u.HasPosition = true;
         }
 
         if (laserActive)
@@ -204,18 +260,60 @@ public class GameStateService
         }
     }
 
-    public void PutUpdateVehicle(string id, double x, double y, double z, double dir, double speed)
+    public void PutUpdateVehicle(string id, double x, double y, double z, double dir, double speed, double lastKnownAge)
     {
         if (_vehicles.TryGetValue(id, out var v))
         {
             v.PosX = x; v.PosY = y; v.PosZ = z;
-            v.Dir = dir; v.Speed = speed;
+            v.Dir = dir; v.Speed = speed; v.LastKnownAge = lastKnownAge;
+            v.LastFrame = _frameNumber; v.HasPosition = true;
         }
     }
 
+    // ── Units that left the player's view ────────────────────────────────────
+    // The game has no "unit gone" message. getUpdates.sqf reports every tracked unit
+    // and vehicle in every frame, so one that is missing is hidden by the visibility
+    // settings (fog of war) or was deleted by the mission. Until 1.2.1 those stayed on
+    // the map forever, frozen at their last position.
+
+    /// <summary>
+    /// Frames a unit or vehicle may be missing before it is removed. More than one, so
+    /// a single failed HTTP call doesn't make a marker blink (3 frames ≈ 0.75 s at the
+    /// default 0.25 s update interval).
+    /// </summary>
+    private const int MaxMissedFrames = 3;
+
+    /// <summary>
+    /// True when the memory time of a contact at its last known position is over. The game
+    /// normally stops sending such a contact itself. This is the safety net for when its
+    /// visibility loop (monitorScope.sqf) is delayed on a busy client while positions keep coming.
+    /// </summary>
+    private static bool IsExpiredContact(double lastKnownAge) => lastKnownAge >= 1;
+
+    /// <summary>Number of the frame being received; advanced by every <c>put updateend</c>.</summary>
+    private long _frameNumber;
+
+    /// <summary>
+    /// Ends the current frame (<c>put updateend</c>): removes units and vehicles the game
+    /// stopped reporting, then broadcasts the snapshot to all browsers.
+    /// </summary>
     public void PutUpdateEnd()
     {
         _lastFrameUtc = DateTime.UtcNow; // keeps the mission alive (see ExpireStaleMission)
+        RequestMissingMission(_lastFrameUtc);
+
+        foreach (var (id, unit) in _units)
+        {
+            if (_frameNumber - unit.LastFrame < MaxMissedFrames) continue;
+            _units.TryRemove(id, out _);
+            _lazes.TryRemove(id, out _);
+        }
+        foreach (var (id, vehicle) in _vehicles)
+        {
+            if (_frameNumber - vehicle.LastFrame >= MaxMissedFrames) _vehicles.TryRemove(id, out _);
+        }
+        _frameNumber++;
+
         // Build snapshot and broadcast
         var frame = BuildFrame();
         OnFrame?.Invoke(frame);
@@ -891,8 +989,15 @@ public class GameStateService
             return string.IsNullOrWhiteSpace(resolved.PlayerName) ? resolved.Name : resolved.PlayerName;
         }
 
-        return NormalizeLookupToken(raw);
+        // The player's own kills are reported even when the victim is hidden by the
+        // visibility settings; the server then only has its net id ("2:345"), which
+        // means nothing to a reader.
+        var token = NormalizeLookupToken(raw);
+        return NetIdPattern.IsMatch(token) ? "Unknown unit" : token;
     }
+
+    /// <summary>Arma network id as returned by <c>BIS_fnc_netID</c>: "owner:number".</summary>
+    private static readonly System.Text.RegularExpressions.Regex NetIdPattern = new(@"^\d+:\d+$");
 
     private GameFrame BuildFrame()
     {
@@ -905,7 +1010,8 @@ public class GameStateService
         {
             foreach (var kvp in _units)
             {
-                if (!_deadUnits.Contains(kvp.Key))
+                // Without a position the marker would sit in the map's south-west corner.
+                if (kvp.Value.HasPosition && !IsExpiredContact(kvp.Value.LastKnownAge) && !_deadUnits.Contains(kvp.Key))
                 {
                     liveUnits[kvp.Key] = kvp.Value;
                 }
@@ -922,6 +1028,7 @@ public class GameStateService
         foreach (var kvp in _vehicles)
         {
             var veh = kvp.Value;
+            if (!veh.HasPosition || IsExpiredContact(veh.LastKnownAge)) continue;
             bool hasLiveCrewFromUnits = vehicleIdsWithLiveOccupants.Contains(veh.Id);
             bool hasLiveCrewFromCrewList = veh.Crew.Count > 0 && veh.Crew.Any(cm => liveUnits.ContainsKey(cm.UnitId));
             bool hasLiveCrew = hasLiveCrewFromUnits || hasLiveCrewFromCrewList;
@@ -931,10 +1038,13 @@ public class GameStateService
             }
         }
 
-        // Build groups, clearing waypoints for groups with no living members
+        // Build groups. Groups without living, visible members are left out: they have
+        // no marker, but would still be counted in the sidebar.
+        var liveGroupIds = liveUnits.Values.Select(u => u.GroupId).ToHashSet();
         var liveGroups = new Dictionary<string, Group>();
         foreach (var kvp in _groups)
         {
+            if (!liveGroupIds.Contains(kvp.Key)) continue;
             var grp = new Group
             {
                 Id = kvp.Value.Id,
@@ -944,18 +1054,6 @@ public class GameStateService
                 WpY = kvp.Value.WpY,
                 WpType = kvp.Value.WpType
             };
-
-            // Check if this group has any living members
-            bool hasLiveMembers = liveUnits.Values.Any(u => u.GroupId == grp.Id);
-            
-            // Clear waypoint if all group members are dead
-            if (!hasLiveMembers)
-            {
-                grp.WpX = 0;
-                grp.WpY = 0;
-                grp.WpType = "";
-            }
-
             liveGroups[kvp.Key] = grp;
         }
 

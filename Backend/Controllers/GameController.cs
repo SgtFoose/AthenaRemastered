@@ -58,7 +58,12 @@ public class GameController : ControllerBase
         switch (fn.ToLowerInvariant())
         {
             case "mission":
-                _state.PutMission(S(0), S(1), S(2), S(3), B(4), S(5), S(6));
+                // [7] = the addon reports the end of the mission; missing in addons up to v1.2.1.
+                _state.PutMission(S(0), S(1), S(2), S(3), B(4), S(5), S(6), B(7));
+                break;
+
+            case "missionend":
+                _state.PutMissionEnd();
                 break;
 
             case "time":
@@ -84,11 +89,12 @@ public class GameController : ControllerBase
             }
 
             case "updateunit":
-                _state.PutUpdateUnit(S(0), S(1), S(2), D(3), D(4), D(5), D(6), D(7), D(8), D(9), B(10));
+                // [11] is only sent for a contact at its last known position; missing = 0 = live.
+                _state.PutUpdateUnit(S(0), S(1), S(2), D(3), D(4), D(5), D(6), D(7), D(8), D(9), B(10), D(11));
                 break;
 
             case "updatevehicle":
-                _state.PutUpdateVehicle(S(0), D(1), D(2), D(3), D(4), D(5));
+                _state.PutUpdateVehicle(S(0), D(1), D(2), D(3), D(4), D(5), D(6));
                 break;
 
             case "updateend":
@@ -198,15 +204,32 @@ public class GameController : ControllerBase
 
             // Server admin settings (sent from Arma mission params via DLL)
             case "settings":
-                // args: showEast, showGuer, showCiv
+                // args: showEast, showGuer, showCiv, visOwn, visOthers, visRange, showWest,
+                //       visSpottedBy, visThreshold, visWest, visEast, visGuer, visCiv, ownSide
+                // Addons up to v1.2.1 send only the first three and don't filter units:
+                // the missing modes read as 0 (always visible), and WEST counts as shown.
                 var settings = new ServerSettings
                 {
-                    ShowEast = B(0),
-                    ShowGuer = B(1),
-                    ShowCiv  = B(2),
+                    ShowEast  = B(0),
+                    ShowGuer  = B(1),
+                    ShowCiv   = B(2),
+                    VisOwn    = (int)D(3),
+                    VisOthers = (int)D(4),
+                    VisRange  = D(5),
+                    ShowWest  = args.Count <= 6 || B(6),
+                    VisSpottedBy = (int)D(7),
+                    VisThreshold = D(8),
                 };
-                _log.LogInformation("Server settings updated: east={East} guer={Guer} civ={Civ}",
-                    settings.ShowEast, settings.ShowGuer, settings.ShowCiv);
+                // Addons without modes per side: a side follows visOthers unless it is switched off.
+                int SideMode(int i, bool shown) => args.Count > i ? (int)D(i) : shown ? settings.VisOthers : 5;
+                settings.VisWest = SideMode(9,  settings.ShowWest);
+                settings.VisEast = SideMode(10, settings.ShowEast);
+                settings.VisGuer = SideMode(11, settings.ShowGuer);
+                settings.VisCiv  = SideMode(12, settings.ShowCiv);
+                settings.OwnSide = S(13);
+                _log.LogInformation("Server settings updated: west={West} east={East} guer={Guer} civ={Civ} own={Own} others={Others} range={Range} spottedBy={SpottedBy} threshold={Threshold}",
+                    settings.ShowWest, settings.ShowEast, settings.ShowGuer, settings.ShowCiv,
+                    settings.VisOwn, settings.VisOthers, settings.VisRange, settings.VisSpottedBy, settings.VisThreshold);
                 _state.UpdateSettings(settings);
                 break;
 

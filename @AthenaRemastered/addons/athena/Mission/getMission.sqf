@@ -20,5 +20,15 @@ _steamID = getPlayerUID player;
 //state
 _isMulti = isMultiplayer;
 
-//push mission
-"AthenaServer" callExtension ["put", ["mission", _name, _author, _world, _desc, _isMulti, _player, _steamID]];
+//Report the end of the mission: the mission display (IDD 46) closes when it ends, is
+//aborted or restarts. This lets the backend tell "ended" (clear the map) from "paused"
+//(keep it), because in both cases the updates stop. Once per display: this script runs
+//again when the backend asks for the mission.
+private _missionDisplay = findDisplay 46;
+if !(_missionDisplay isEqualTo (uiNamespace getVariable ["ATH_endReportDisplay", displayNull])) then {
+        _missionDisplay displayAddEventHandler ["Unload", { "AthenaServer" callExtension ["put", ["missionend"]]; }];
+        uiNamespace setVariable ["ATH_endReportDisplay", _missionDisplay];
+};
+
+//push mission; the last argument tells the backend that "missionend" will follow
+"AthenaServer" callExtension ["put", ["mission", _name, _author, _world, _desc, _isMulti, _player, _steamID, true]];
