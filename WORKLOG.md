@@ -20,6 +20,11 @@ Purpose: chronological record of every step, fix, investigation and decision in 
   - replay 11/11 passed; `settings` with 3, 7 and 9 values checked over SignalR
   - 40 relative doc links, 0 broken; SQF bracket check 31 files OK
   - **The SQF has still not run in Arma.**
+- **Test package** `C:\AthenaRemastered-test\fog-of-war-test-2\AthenaRemastered-fog-of-war-test-2.zip` (51.9 MB, SHA256 `1708EE43…F9EA7F`), built from `248be0d`:
+  - UI label `v1.2.1-test (248be0d)`, PBO 31 files, **unsigned**, DLL `3DE7F325…` unchanged
+  - server started from the extracted zip: 11/11 replay checks passed, the VISIBILITY block shows "when spotted by your side (live)" and "1.5 of 4"
+  - tracked `Server/wwwroot` restored after `publish.ps1`
+- To push with it: GitHub **draft** pre-release `fog-of-war-test-2` on `248be0d`, replacing the draft of build 1. Not public until the owner publishes it.
 - **To verify in game**, on top of the list in the entry below: whether 1.5 feels right, and whether `side knowsAbout` is complete on a multiplayer client.
 
 ### 2026-12-31 — docs: user guide on GitHub + fog of war test build 1
