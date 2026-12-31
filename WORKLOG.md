@@ -4,6 +4,26 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — release: v1.3.0 published (GitHub + Steam Workshop)
+
+- **Signature checked** on this laptop: `.bisign` 16:55 from the stick; its RSA signature matches the SHA-1 of this `athena.pbo`, and the key is the shipped `AthenaRemasteredKey.bikey`. Control: the old signature in the repo does not match.
+- **GitHub Release v1.3.0** published, tag on `main` `f92e745`, Latest. Asset `AthenaRemastered-v1.3.0.zip` 49.5 MB, SHA256 `4E6EA8208DB26C32CD4C5A42477C8F58A2DF7DA9AA8EB32E8D8ED47F5458DC4F`, equal to the asset digest and to a public download. 182 files, all equal to the package.
+- The first upload (still a draft) had empty notes: Git Bash rewrote `origin/main:path`. Fixed with `MSYS_NO_PATHCONV=1` before publishing. All links and images in the notes return 200.
+- **Steam Workshop:** the public data shows the new description (equal to `workshop_description.txt`) and the v1.3.0 change note.
+- The README link to v1.3.0 works now.
+- Issue #16: posted the download links and closed it as completed.
+
+### 2026-12-31 — GitHub cleanup, #22 merged, reply on issue #16
+
+- The owner merged #21 (`e584552`) and #22 (`f92e745`). `main` holds everything for v1.3.0.
+- **Cleanup at the owner's request:** removed the draft pre-releases `fog-of-war-test-2`, `-3` and `-4` (never public; the zips are kept in `C:\AthenaRemastered-test\`), and the merged branches `docs/whos-shooting` (`80a3fa1`), `feat/fog-of-war` (`5901632`), `feat/last-known-fade` (`9593095`), `fix/fire-control-katiba` (`3229cce`) and `release/v1.3.0` (`64c9657`). Only `main` and the public release v1.2.1 are left.
+- Replied on #16: fog of war is merged and comes in v1.3.0, which is not downloadable yet. The issue stays open until the release.
+- The v1.3.0 package was built again from `3229cce` (PBO SHA256 `103C74B4…`, unsigned). It replaces the package of `4656c20`.
+- The owner chose to sign first and publish after that. Package copied to a USB stick with the Workshop change note and description as text files: 184 files, all hashes equal to the source.
+- **Signed** by the owner with DS Utils: `.bisign` 16:55, PBO 16:45; the Publisher shows "all signed".
+- **Steam Workshop** item 3687225607 updated at 16:59 ("The item was successfully published", 113.8 MB). Steam shows a notice that the item is hidden by default until its automatic content check is done. The owner chose the CBA menu photo as the preview image.
+- The `.bisign` goes back to this laptop for the GitHub release (see above).
+
 ### 2026-12-31 — frontend: Katiba rifles no longer in Fire Control (branch `fix/fire-control-katiba`)
 
 - **Fix:** `Frontend/src/extensions/projectileTracking.tsx` looked for the letters "at" anywhere in the weapon name. It now matches `AT`, `ATGM` and `HEAT` as separate name parts. The addon already dropped this check in 1.2.0, so the PBO does not change.
@@ -661,7 +681,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 ## Backlog
 
 - [x] (2026-12-31, v1.3.0; not verified in Arma yet) Fire Control and projectile tracking treat the Katiba rifle as an anti-tank missile (2026-12-31): the `at` check in `getProjectileProfile` must match whole name parts and skip bullets (`B_...`). Repro: any firefight with EAST riflemen (Stratis, Station Mike-26); they appear in Fire Control with ETA 0 s.
-- [ ] Fog of war (2026-12-31): v1.3.0 is prepared; merge the pull request, sign the PBO, publish the GitHub release and the Workshop update. Still to test in Arma before the release: `description.ext`, multiplayer, the range modes, Arma in the background for more than 30 s, and a server restart during a mission.
+- [ ] Fog of war: v1.3.0 is published (2026-12-31). Still to test in Arma: the Katiba fix in Fire Control, `description.ext`, multiplayer, the range modes, Arma in the background for more than 30 s, and a server restart during a mission.
 - [x] (2026-12-31, v1.3.0) Fog of war: new photo of the CBA menu in the README, with the lists per side.
 - [x] Install the .NET 9 SDK on the dev machine (done 2026-11-22, 9.0.321).
 - [x] (2026-11-22, 1.2.1: events stamped with the device receive time) Safari vs Chrome sync drift on tablets. Projectile timing should not depend on the client clock: compute a server-clock offset or use server-relative times. Check SignalR reconnect/keep-alive behaviour on iOS Safari.
