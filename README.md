@@ -21,7 +21,7 @@
 
 ## Next Version: Fog of War
 
-> **Status: test version, not in v1.2.1 or on the Workshop yet.** The server and browser parts have been tested; the new in-game part has not been tested in Arma yet, so expect bugs. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
+> **Status: test version, not in v1.2.1 or on the Workshop yet.** Tested in Arma in singleplayer: hidden and spotted enemies, and changing **Show other sides** in CBA Addon Options. Not tested yet: multiplayer, `description.ext` and most of the other modes, so expect bugs. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
 
 Until now the map showed every unit in the mission. With fog of war you only see what you should know about. Hidden units are filtered inside Arma and never reach the server, so no browser or tablet can show them.
 
@@ -55,7 +55,7 @@ Until now the map showed every unit in the mission. With fog of war you only see
 
 ### Install the test build
 
-Test builds are published on the [Releases](https://github.com/SgtFoose/AthenaRemastered/releases) page, marked **Pre-release**. If there is no fog of war build yet, you can [build it yourself](#development-setup) from the `feat/fog-of-war` branch.
+Test builds are published on the [Releases](https://github.com/SgtFoose/AthenaRemastered/releases) page, marked **Pre-release**. If there is no fog of war build yet, you can [build it yourself](#development-setup).
 
 1. Under **Assets**, download the zip. Right-click it → **Properties** → tick **Unblock** (if shown), then extract it.
 2. Move `@AthenaRemastered` to your Arma 3 folder. If that folder already exists there, rename the old one first.
@@ -68,7 +68,12 @@ The addon in a test build is not signed. Use it in singleplayer or on your own L
 
 ### Change what you see
 
-**While playing (needs [CBA_A3](https://github.com/CBATeam/CBA_A3)):** open **Addon Options** in the pause menu and choose **Athena Remastered**. The map follows within a few seconds. In multiplayer the server's values apply to everyone.
+**While playing (needs [CBA_A3](https://github.com/CBATeam/CBA_A3)):** open **Addon Options** in the pause menu, choose **Athena Remastered** and use the **SERVER** tab (in singleplayer too). The map follows within a few seconds. In multiplayer the server's values apply to everyone.
+
+<p align="center">
+  <img src="Images/fog-of-war-addon-options.png" alt="CBA Addon Options in Arma 3 with the Athena Remastered visibility settings on the SERVER tab, all at their defaults" width="760">
+</p>
+<p align="center"><em>The visibility settings in CBA Addon Options, with the default values.</em></p>
 
 **In your own mission:** add the names below as parameters to `description.ext`. They take priority over CBA.
 
@@ -92,6 +97,8 @@ The addon in a test build is not signed. Use it in singleplayer or on your own L
 | `5` | never |
 
 You, your own group and everyone in your vehicle are always shown. Units of your own side always count as spotted by your group, whatever **Spotted by** says.
+
+**Seeing an enemy yourself is not always enough**, not even through binoculars: Arma has to register him as known first, and that takes longer at a distance. In our first test, the unit appeared in Athena when it turned red on the in-game map. Lower the detection threshold to show units sooner.
 
 | Goal | Settings |
 |---|---|
@@ -148,7 +155,7 @@ In multiplayer the admin can change these in the lobby under *Parameters*. In si
 ### What to test
 
 1. Start a mission with enemies far away. They should not be on the map.
-2. Spot one. It should appear within a few seconds. Too early or too late? Try another detection threshold.
+2. Spot one. It appears once Arma registers it as known, which can take longer than your own eyes need. Too early or too late? Try another detection threshold.
 3. Break contact. When does it disappear? Is that too soon or too late?
 4. Let another group of your side spot an enemy. It should appear for you too, unless **Spotted by** is set to only your group.
 5. Try "last known position": the marker should stay where you last saw the unit, then disappear after 2 minutes.

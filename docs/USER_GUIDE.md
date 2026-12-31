@@ -120,9 +120,11 @@ The export is saved in `Documents\AthenaRemastered\MapCache` and used again next
 
 Without any settings, you see your whole own side. Units of other sides only appear **when your side has spotted them**. Shots, kills and waypoints follow the same rules, so they don't give away hidden units.
 
+**Seeing an enemy yourself is not always enough**, not even through binoculars. Arma itself has to register the enemy as known, and that takes longer at a distance. Tip: if your difficulty shows known enemies on the in-game map, look there first. A purple icon is a contact whose side the game does not know yet, so Athena does not show it. In our first test, the unit appeared in Athena when it turned red on the in-game map.
+
 **To change it in the game (needs CBA_A3):**
 
-1. Open **Addon Options** (CBA adds it to the options in the pause menu) and choose **Athena Remastered**.
+1. Open **Addon Options** (CBA adds it to the options in the pause menu), choose **Athena Remastered** and use the **SERVER** tab, in singleplayer too.
 2. Set **Show own side** and **Show other sides**: always, when spotted (live), when spotted (last known position), within range, when spotted or within range, or never.
 3. **Spotted by** decides who has to spot the enemy: your whole side or only your group. **Detection threshold** decides how easily a unit counts as spotted (default 1.5; higher is harder).
 4. The map follows within a few seconds. Check the **VISIBILITY** block in the browser.
@@ -161,6 +163,7 @@ To go back, untick the test build in the Launcher and tick the Workshop version 
 | Arma says "Extension handshake failed", or the log says `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll` | BattlEye is still on. Start Arma with `-noBE`. |
 | Nothing works although everything is running | Check that Bus's original Athena mod is **not** loaded at the same time. |
 | I don't see any enemies | Probably fog of war. Look at **VISIBILITY** in the right panel and see [Fog of war](#fog-of-war-which-units-you-see). |
+| I can see an enemy, but he is not on the map | The game does not know him well enough yet. Get closer, or lower **Detection threshold**. |
 | A phone or tablet can't connect | Use the PC's IP address, not `localhost`. Use the same network, and allow the server in Windows Firewall on private networks. |
 | Roads, buildings or heights are missing | Wait until the export is finished. Then try **Export World Data**. |
 | A map is exported again every time | Check that `Documents\AthenaRemastered\MapCache` exists and is writable. The server console shows which folder it uses. |

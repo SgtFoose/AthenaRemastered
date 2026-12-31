@@ -41,6 +41,7 @@ Good to know:
 - You, your own group and everyone in your vehicle are always shown.
 - The `ATH_show...` switches never hide your **own** side.
 - "Spotted" uses Arma's own knowledge (`knowsAbout`): what the game thinks your side or group knows, including what AI units see.
+- **Seeing an enemy yourself is not always enough**, not even through binoculars. The unit appears when the game rates it as known well enough (`ATH_visThreshold`), and that takes longer at a distance. If your difficulty shows known enemies on the in-game map, compare the two: a contact can be there earlier as a purple icon, while the game does not know its side yet. In our first test with the default threshold, the unit appeared in Athena when it turned red on the in-game map. A lower threshold shows units sooner, but Athena may then show their side before the game does.
 - Units of your **own** side always count as spotted by your group, whatever `ATH_visSpottedBy` says. A side knows its own units, so otherwise they would all be shown.
 - Shots, kills and waypoints of hidden units are not shown either. For a side with a mode other than `0`, waypoints are only shown for your own group.
 - When you kill a unit that was not on your map, the kill feed says "Unknown unit".

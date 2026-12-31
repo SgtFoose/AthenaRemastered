@@ -1,6 +1,6 @@
 # Fog of war test build 2
 
-**This is a test build. The new in-game part has not been tested in Arma yet, so expect bugs.** If you just want to play, use [v1.2.1](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.2.1) or the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607).
+**This is a test build.** Tested in Arma in singleplayer: hidden and spotted enemies, and changing **Show other sides** in CBA Addon Options. Not tested yet: multiplayer, `description.ext` and most of the other modes, so expect bugs. If you just want to play, use [v1.2.1](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.2.1) or the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607).
 
 Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16): only see the units you are aware of.
 
@@ -33,7 +33,7 @@ Full instructions: [user guide](https://github.com/SgtFoose/AthenaRemastered/blo
 ## What to test
 
 1. Start a mission with enemies far away. They should not be on the map.
-2. Spot one. It should appear within a few seconds. Too early or too late? Try another detection threshold.
+2. Spot one. It appears once Arma registers it as known, which can take longer than your own eyes need. Too early or too late? Try another detection threshold.
 3. Break contact. When does it disappear? Is that too soon or too late?
 4. Let another group of your side spot an enemy. It should appear for you too, unless **Spotted by** is set to only your group.
 5. Try "last known position": the marker should stay where you last saw the unit, then disappear after 2 minutes.

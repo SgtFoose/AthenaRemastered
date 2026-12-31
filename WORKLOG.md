@@ -4,6 +4,25 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — fog of war: first live test of test build 2 in Arma, approved for `main`
+
+- **What:** the owner installed test build 2 (`248be0d`) on the game PC as a local mod, with the Workshop version unticked and BattlEye off. Singleplayer, Stratis, player on WEST, EAST units far away with a move order towards the player.
+- **Verified in game (reported by the owner):**
+  - The mod loads, the DLL connects ("backend server connected") and the map data of Stratis loads.
+  - Distant EAST units are not on the map, and the ORBAT tab EAST lists no units. WEST units are shown.
+  - An approaching EAST unit was first not on the map, even while the player watched it through binoculars. Later, as it came closer, it did appear.
+- **Suspicion, not measured:** the binocular case is the detection threshold (`knowsAbout` still below 1.5 at that distance), not a bug. The owner was given a debug console watch line that lists distance, group and side `knowsAbout` per EAST unit.
+- **Measured by the owner:** 703 m from the player to the static unit; an approaching quad at 508 m. The `knowsAbout` values were not reported, so the threshold is not confirmed yet.
+- **In-game map (owner):** the approaching quad first shows up there as a purple circle with a purple question mark. Suspicion: a contact whose side or type the game has not identified yet. It then changed to a purple vehicle icon while Athena still did not show it. So the in-game map shows a contact earlier than Athena does with the default threshold of 1.5, and Athena did not give this one away early. At about 100 m it turned red on the in-game map and appeared in Athena at the same time.
+- **Conclusion so far (one unit):** with 1.5, Athena follows the moment the game identifies the side. Advice: keep 1.5 as the default; a lower value would probably show the side too early. The `knowsAbout` value itself was not read, and 100 m may be late for players, so more measurements are welcome. Idea for later: show unidentified contacts as a neutral "?" marker.
+- **Contact lost (owner):** with the player far away behind a hill, the unit stays on the in-game map and in Athena. Expected for mode 1 (spotted, live): a unit is shown for as long as the game knows it. How long that lasts was not measured. Open: does Athena keep following the live position while the in-game map holds the last known one? The code sends the live position in mode 1.
+- **CBA Addon Options, verified with a screenshot:** with CBA_A3 loaded, the category "Athena Remastered" lists all 10 settings with the right defaults (own side Always, other sides When spotted (live position), My whole side, 1.5, 1000 m, 120 s, all sides allowed). They are on the SERVER tab; CLIENT is greyed out, as intended with `_isGlobal = 1`. Verified by the owner: after setting "Show other sides" to Always during the mission, Athena shows the EAST units while the in-game map shows none. Not verified yet: switching back, and the other modes. The original screenshot (8.5 MB, shows the profile name) stays uncommitted; a crop of only the menu is in the README as `Images/fog-of-war-addon-options.png`.
+- **Docs (owner request):** seeing an enemy yourself is not always enough; Arma has to register it first. The owner compared this with the in-game map. Worded as "usually", because it is not verified that both use the same threshold.
+- **Not verified yet:** the `knowsAbout` value at which units appear, and when they disappear again. The version label and the VISIBILITY block were not reported yet.
+- **Checked in the code:** no hardcoded install paths in the extension, backend or addon; the DLL reads `AthenaServerSettings.txt` from its own folder, so an install on another drive is fine.
+- **Decision (owner):** approved for `main`. Pull request from `feat/fog-of-war`; the owner merges. Not tested at that point: multiplayer, `description.ext`, switching back, and the modes last known position, range, spotted or range, and never.
+- **Files:** `Images/fog-of-war-addon-options.png` (new), `README.md`, `docs/USER_GUIDE.md`, `docs/MISSION_SETTINGS.md`, `.github/release-notes-fog-of-war-test-2.md`, `WORKLOG.md`. Documentation only.
+
 ### 2026-12-31 — merge: `main` (PR #17, Migration Status) into `feat/fog-of-war`
 - PR #17 merged by the owner (`2cb636b`). Conflicts in `README.md` (3) and `WORKLOG.md` (1) resolved: both sides kept, with the link to Migration Status and the Athena Web 2 advice added to the newer README text.
 - Documentation only: the code is the same as in test build 2 (`248be0d`), so no new build is needed.
