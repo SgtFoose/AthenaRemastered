@@ -21,7 +21,7 @@
 
 ## Next Version: Fog of War
 
-> **Status: test version, not in v1.2.1 or on the Workshop yet.** Tested in Arma in singleplayer: hidden and spotted enemies, and changing **Show other sides** in CBA Addon Options. "Last known position" works too. Not tested in Arma yet: multiplayer, `description.ext`, a mode per side, fading contacts and the range modes, so expect bugs. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
+> **Status: test version, not in v1.2.1 or on the Workshop yet.** Tested in Arma in singleplayer: hidden and spotted enemies, and changing **Show other sides** in CBA Addon Options. "Last known position" with fading contacts and a mode per side work too. Not tested in Arma yet: multiplayer, `description.ext`, the range modes and the fix for long pauses, so expect bugs. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
 
 Until now the map showed every unit in the mission. With fog of war you only see what you should know about. Hidden units are filtered inside Arma and never reach the server, so no browser or tablet can show them.
 
@@ -51,6 +51,8 @@ Until now the map showed every unit in the mission. With fog of war you only see
 - `ATH_showEast`, `ATH_showGuer` and `ATH_showCiv` only disabled the ORBAT tab, while the units stayed on the map. They now really hide that side, unless it is your own.
 - Units and vehicles that a mission removed stayed on the map forever
 - Groups without visible members were still counted in the left panel
+- The map disappeared when the game was paused for more than 30 seconds, and did not come back. It now stays while Arma is running, and is cleared as soon as the mission ends. If the server runs on another PC than the game, the map comes back by itself after the pause.
+- After a restart of the server during a mission, the browser kept "waiting for a mission". The server now asks the game for it.
 - Captive or unconscious units could show up as civilians. They now keep the colour of their own side.
 
 **Not changed:** `AthenaServer_x64.dll` is the same file as in v1.2.1. BattlEye still has to be off (`-noBE`).

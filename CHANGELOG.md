@@ -27,6 +27,8 @@ For each release, include a `### BattlEye Status` subsection with one of:
 - `ATH_showEast`, `ATH_showGuer` and `ATH_showCiv` only disabled the ORBAT tab; the units stayed on the map. They now hide the side completely, unless it is the player's own side.
 - Units and vehicles removed by the mission stayed on the map forever, frozen at their last position
 - Groups without visible members were still counted in the sidebar
+- The map disappeared when the game was paused for more than 30 seconds, and did not come back. It now stays while Arma is running, and is cleared as soon as the mission ends. If the server runs on another PC than the game, the map comes back by itself after the pause.
+- After a restart of the server during a mission, the browser kept "waiting for a mission". The server now asks the game for it.
 - Captive or unconscious units could be shown as civilians; they now keep the side of their group
 
 ### BattlEye Status

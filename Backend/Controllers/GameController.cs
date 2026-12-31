@@ -58,7 +58,12 @@ public class GameController : ControllerBase
         switch (fn.ToLowerInvariant())
         {
             case "mission":
-                _state.PutMission(S(0), S(1), S(2), S(3), B(4), S(5), S(6));
+                // [7] = the addon reports the end of the mission; missing in addons up to v1.2.1.
+                _state.PutMission(S(0), S(1), S(2), S(3), B(4), S(5), S(6), B(7));
+                break;
+
+            case "missionend":
+                _state.PutMissionEnd();
                 break;
 
             case "time":

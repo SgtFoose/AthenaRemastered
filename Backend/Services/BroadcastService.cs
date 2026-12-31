@@ -42,8 +42,26 @@ public class BroadcastService : IHostedService, IDisposable
 
         // Expire the live mission when the game closed without a clean shutdown,
         // so browsers return to the welcome screen instead of showing stale units.
-        _staleTimer = new Timer(_ => _state.ExpireStaleMission(DateTime.UtcNow), null, StaleCheckInterval, StaleCheckInterval);
+        _staleTimer = new Timer(_ => _state.ExpireStaleMission(DateTime.UtcNow, IsArmaRunning), null, StaleCheckInterval, StaleCheckInterval);
         return Task.CompletedTask;
+    }
+
+    /// <summary>Process names of the Arma 3 game client (not the launcher or a dedicated server).</summary>
+    private static readonly string[] ArmaProcessNames = ["arma3_x64", "arma3", "arma3profiling_x64", "arma3diag_x64"];
+
+    /// <summary>
+    /// True when Arma 3 runs on this PC. False when the server runs on another PC than the
+    /// game; a silent mission then expires after the short timeout, as before.
+    /// </summary>
+    private static bool IsArmaRunning()
+    {
+        foreach (var name in ArmaProcessNames)
+        {
+            var found = System.Diagnostics.Process.GetProcessesByName(name);
+            foreach (var process in found) process.Dispose();
+            if (found.Length > 0) return true;
+        }
+        return false;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

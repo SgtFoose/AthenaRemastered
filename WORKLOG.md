@@ -4,6 +4,20 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — backend: recover a lost mission ("Connected to server - waiting for a mission")
+
+- **Symptom (owner, test build 3):** the browser stays on the welcome screen while the server console shows a steady stream of `updateunit` / `updatevehicle` / `updateend`. The sidebar still lists Stratis map data (2,635 road segments), so the server had known the mission and expired it.
+- **Cause:** the addon reports its mission once, at mission start. `ExpireStaleMission` clears it after 30 s without frames, and a restarted server never had it; later frames did not bring it back. Suspicion: the game was paused longer than 30 s (it is not verified that a paused game stops the `EachFrame` updates). Not caused by the fog of war: `init.sqf` and the expiry are the same as in v1.2.1.
+- **Fix:** `GameStateService.RequestMissingMission`: frames without a known mission make the server queue a `mission` request, at most every 5 s. `monitorRequests.sqf` already handles it, so no change in the addon.
+- **Validation:** simulated addon, server started halfway through a mission and a 36 s gap: mission, world and unit come back, asked for exactly once. The same restart test fails on build 3. Replay 11/11, Release build 0 warnings. **Not tested in Arma yet.**
+- **Workaround in build 3:** restart the mission while the server keeps running. Confirmed by the owner: the map loads again.
+- **Second step (owner: the pause problem has to be solved):** the map should not disappear during a pause at all.
+  - `getMission.sqf` sends `missionend` when the mission display closes (`Unload` of IDD 46) and announces that with an extra argument of `mission`. `PutMissionEnd` clears the map right away.
+  - `BroadcastService.IsArmaRunning`: a silent mission stays while Arma runs on the same PC, at most 30 minutes as a safety net. Arma closed, an older addon, or a server on another PC: 30 s as before, and the first step brings the map back.
+- **Verified in Arma by the owner (build 3):** GUER on "Always" is shown, so a mode per side works; a lost EAST contact fades out ("ok works").
+- **Validation of the second step:** Release build 0 warnings, `tsc` clean, SQF balance 32 files, 41 checks passed: pause of 38 s with a process named `arma3_x64` (map stays, continues without a new request), Arma closed and an older addon (gone after 30 s), mission end (empty right away, a late update does not bring it back), server restart, replay 11/11, end-to-end 13/13. In the first run the pause and closed checks did not run: port 5061 is blocked by `fetch`; repeated on 5071. **Not tested in Arma yet:** whether `Unload` of the mission display fires in every way a mission can end.
+- **Test build 4** is made from this state: draft pre-release `fog-of-war-test-4`, notes in `.github/release-notes-fog-of-war-test-4.md`. Builds 2 and 3 stay on the releases page as drafts.
+
 ### 2026-12-31 — Fog of war test build 3: contents and release notes
 
 - Owner request: put test build 3 on GitHub as a new draft pre-release next to build 2. Contents: the entry below. Notes: `.github/release-notes-fog-of-war-test-3.md`.
@@ -11,7 +25,8 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 - **Validation** on the server from the extracted zip: end-to-end browser test 13/13, replay 11/11; same files as build 2 plus `TEST-INSTRUCTIONS.md`. **Not run in Arma yet.**
 - **Failed first upload:** the owner only saw `TEST-INSTRUCTIONS.md` in the zip. `tar.exe` reads an argument starting with `@` as an archive name, so the script fell back to `./@AthenaRemastered`, and Windows Explorer hides entries starting with `./`. Rebuilt with .NET `ZipFile` and plain names, extracted with the Explorer engine: 182 files, all identical to the source. Lesson: check a package with Explorer (`Shell.Application`), not only with `tar`.
 - GitHub **draft** pre-release `fog-of-war-test-3` on `ba71e94`; not public until the owner publishes it. Build 2 stays as it is.
-- **To verify in game:** the lists per side in Addon Options, the fade, and `description.ext`. A new screenshot of the menu is needed for the README.
+- **Verified in Arma (photo from the owner):** the addon loads and Addon Options shows the four lists Show WEST / EAST / GUER / CIV, all on "Same as Show other sides". Values changed in build 2 were kept (other sides Always, range 0).
+- **To verify in game:** whether a mode per side works, the fade, and `description.ext`. A new screenshot of the menu is needed for the README.
 
 ### 2026-12-31 — fog of war: fading contacts, a mode per side, stale-data check (branch `feat/last-known-fade`)
 

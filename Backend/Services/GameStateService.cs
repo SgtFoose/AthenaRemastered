@@ -31,23 +31,57 @@ public class GameStateService
     /// </summary>
     public static readonly TimeSpan MissionStaleTimeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// The same limit while Arma is still running. No frames then usually means that the
+    /// game is paused, so the map stays: nothing moves during a pause. The limit is only a
+    /// safety net for when the end of the mission was not reported.
+    /// </summary>
+    public static readonly TimeSpan MissionPausedTimeout = TimeSpan.FromMinutes(30);
+
+    /// <summary>True when the addon reports the end of the mission (<c>put missionend</c>).</summary>
+    private bool _reportsMissionEnd;
+
     /// <summary>UTC time of the last mission/frame received from the game.</summary>
     private DateTime _lastFrameUtc = DateTime.MinValue;
 
     /// <summary>
     /// Clears the live mission when the game stopped sending frames for longer
-    /// than <see cref="MissionStaleTimeout"/>, and broadcasts an empty frame so
+    /// than <see cref="MissionStaleTimeout"/> (<see cref="MissionPausedTimeout"/> while
+    /// Arma is running and reports mission ends), and broadcasts an empty frame so
     /// connected browsers return to their welcome screen instead of showing
     /// stale units forever. Called periodically by <see cref="BroadcastService"/>.
     /// </summary>
     /// <param name="nowUtc">Current UTC time (injected for testability).</param>
+    /// <param name="isArmaRunning">Tells whether the game runs on this PC; only called for a silent mission.</param>
     /// <returns>True when a mission was expired.</returns>
-    public bool ExpireStaleMission(DateTime nowUtc)
+    public bool ExpireStaleMission(DateTime nowUtc, Func<bool> isArmaRunning)
     {
-        if (Mission == null || nowUtc - _lastFrameUtc <= MissionStaleTimeout) return false;
+        var silence = nowUtc - _lastFrameUtc;
+        if (Mission == null || silence <= MissionStaleTimeout) return false;
+        // Older addons don't report the end of a mission, so there "paused" can't be told from "ended".
+        if (_reportsMissionEnd && silence <= MissionPausedTimeout && isArmaRunning()) return false;
 
         _log.LogInformation("No game frames for {Seconds:F0}s; expiring mission '{Mission}' on '{World}'",
-            (nowUtc - _lastFrameUtc).TotalSeconds, Mission.Name, Mission.World);
+            silence.TotalSeconds, Mission.Name, Mission.World);
+        ClearMission();
+        return true;
+    }
+
+    /// <summary>
+    /// The mission ended, was aborted or restarts (<c>put missionend</c>): clears the map right away.
+    /// </summary>
+    public void PutMissionEnd()
+    {
+        if (Mission == null) return;
+        _log.LogInformation("Mission '{Mission}' ended", Mission.Name);
+        // A last update may still arrive; don't ask for the ended mission because of it.
+        _missionRequestedUtc = DateTime.UtcNow;
+        ClearMission();
+    }
+
+    /// <summary>Drops the mission with all its live data and sends browsers an empty frame (welcome screen).</summary>
+    private void ClearMission()
+    {
         Mission = null;
         World = null;
         _groups.Clear(); _units.Clear(); _vehicles.Clear(); _lazes.Clear();
@@ -61,7 +95,27 @@ public class GameStateService
         OnExportStatus?.Invoke(GetExportStatus());
 
         OnFrame?.Invoke(BuildFrame());
-        return true;
+    }
+
+    /// <summary>Pause between two requests for the mission, so a slow answer isn't asked for twice.</summary>
+    private static readonly TimeSpan MissionRequestInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>UTC time of the last request for the mission.</summary>
+    private DateTime _missionRequestedUtc = DateTime.MinValue;
+
+    /// <summary>
+    /// Asks the game to report its mission again when frames arrive while no mission is
+    /// known. The addon reports it only once, at mission start, so without this browsers
+    /// kept waiting for a mission after the server was restarted during one, or after a
+    /// pause longer than <see cref="MissionStaleTimeout"/>. monitorRequests.sqf answers
+    /// "mission" with <c>put mission</c>, which starts the normal loading chain.
+    /// </summary>
+    private void RequestMissingMission(DateTime nowUtc)
+    {
+        if (Mission != null || nowUtc - _missionRequestedUtc < MissionRequestInterval) return;
+        _missionRequestedUtc = nowUtc;
+        _log.LogInformation("Frames received without a mission; asking the game for it");
+        EnqueueRequest(new ExtensionRequest { Command = "mission", Client = "server", Data = [] });
     }
 
     // ── Live state ──────────────────────────────────────────────────────────
@@ -126,7 +180,7 @@ public class GameStateService
     // ── PUT handlers (called by the extension endpoint) ──────────────────────
 
     public void PutMission(string name, string author, string world,
-                           string desc, bool isMulti, string player, string steamId)
+                           string desc, bool isMulti, string player, string steamId, bool reportsMissionEnd)
     {
         Mission = new Mission
         {
@@ -134,6 +188,7 @@ public class GameStateService
             Description = desc, IsMulti = isMulti,
             Player = player, SteamId = steamId
         };
+        _reportsMissionEnd = reportsMissionEnd;
         _lastFrameUtc = DateTime.UtcNow; // a fresh mission is live; frames keep it alive
         // New mission — clear old state including geometry
         _groups.Clear(); _units.Clear(); _vehicles.Clear(); _lazes.Clear();
@@ -245,6 +300,7 @@ public class GameStateService
     public void PutUpdateEnd()
     {
         _lastFrameUtc = DateTime.UtcNow; // keeps the mission alive (see ExpireStaleMission)
+        RequestMissingMission(_lastFrameUtc);
 
         foreach (var (id, unit) in _units)
         {

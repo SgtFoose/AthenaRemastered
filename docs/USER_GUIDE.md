@@ -164,6 +164,7 @@ To go back, untick the test build in the Launcher and tick the Workshop version 
 | The page does not load | Check that the server console is open. Wait a few seconds and refresh. |
 | The server closes right away | Another Athena server may already be running on port 5000. Close it and try again. Details are in `Server\Logs\AthenaRemastered.latest-crash.log`. |
 | The map stays on the welcome screen | Start a mission. Check that the mod is ticked in the Launcher and that Arma was started with `-noBE`. |
+| The map is gone after a long pause | In v1.2.1 and test builds up to 3: restart the mission. Newer versions keep the map. |
 | Arma says "Waiting for backend server" | Start `AthenaRemastered.Server.exe`. |
 | Arma says "Extension handshake failed", or the log says `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll` | BattlEye is still on. Start Arma with `-noBE`. |
 | Nothing works although everything is running | Check that Bus's original Athena mod is **not** loaded at the same time. |
