@@ -4,6 +4,8 @@
 
 [![Steam Workshop](https://img.shields.io/badge/Steam_Workshop-Subscribe-blue?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607)
 
+**[User guide](docs/USER_GUIDE.md)** (install, start, tablets, controls, troubleshooting) · **[Visibility settings](docs/MISSION_SETTINGS.md)** (fog of war, `description.ext`) · **[Releases](https://github.com/SgtFoose/AthenaRemastered/releases)** · **[Changelog](CHANGELOG.md)**
+
 ## Featured Video
 
 <p align="center">
@@ -92,23 +94,22 @@ Athena Remastered runs alongside Arma 3 and provides a real-time tactical overvi
 - **Event feed** — real-time kill feed and shot tracking
 - **ORBAT panel** — Order of Battle view showing all groups organized by faction
 - **Multi-device support** — connect multiple browsers/tablets to a single session
-- **Server admin controls** — mission makers can toggle visibility of EAST/GUER/CIV sides
+- **Fog of war** (after v1.2.1) — choose per side which units appear: always, when spotted, within range or never. Set it in `description.ext` or CBA Addon Options; see [Visibility settings](docs/MISSION_SETTINGS.md)
 
 ## How It Works
 
 ```
-Arma 3 SQF  →  Log/Telemetry Output  →  Athena Bridge Service  →  ASP.NET Core Backend  →  React Frontend
+Arma 3 SQF  →  AthenaServer_x64.dll  →  Local server (ASP.NET Core)  →  Browser (React)
 ```
 
 | Component | Technology | What it does |
 |-----------|-----------|--------------|
-| **Extension (current)** | C++ DLL | Loaded by Arma 3 via `callExtension`, extracts game state and forwards to backend |
-| **Backend** | ASP.NET Core 9 | REST API receives data from extension, stores state, broadcasts via SignalR |
-| **Frontend** | React 19 + Vite + Leaflet | Renders the interactive tactical map in any modern browser |
-| **Future: In-Game Export** | SQF scripts | (Planned) Collects frame/events/world data on a schedule and emits structured telemetry |
-| **Future: Bridge** | External companion process | (Planned) Reads emitted telemetry, normalizes payloads, forwards to backend API |
+| **Mod** | SQF scripts | Collect units, vehicles, groups, events and map data in the mission; hide the units you may not see |
+| **Extension** | C++ DLL | Loaded by Arma 3 via `callExtension`; passes the data to the local server |
+| **Backend** | ASP.NET Core 9 | Keeps the current state and sends it to all browsers in real time via SignalR (WebSockets) |
+| **Frontend** | React 19 + Vite + Leaflet | Draws the interactive tactical map in any modern browser |
 
-The SQF pipeline emits game data (units, vehicles, groups, events) to an external bridge process. The backend pushes updates to all connected browsers in real-time via SignalR (WebSockets). Map geometry (roads, forests, locations) is exported once per map and cached.
+Map geometry (roads, forests, buildings, heights) is exported once per map and cached.
 
 ## Quick Start (Steam Workshop)
 
@@ -118,14 +119,12 @@ The easiest way to get started:
 2. Open the server folder: `C:\Program Files (x86)\Steam\steamapps\common\Arma 3\!Workshop\@Athena Remastered\Server`
 3. Run `AthenaRemastered.Server.exe` — this starts the backend and serves the frontend
 4. Open `http://localhost:5000` in your browser
-5. Launch Arma 3 with the mod enabled (via Arma 3 Launcher or `-mod=@AthenaRemastered`)
+5. Launch Arma 3 with the mod enabled and BattlEye off (`-noBE`)
 6. Start a mission — the map will populate automatically
 
-> **BattlEye Status (v1.2.0):** the extension DLL is not allowlisted (unchanged since v1.1.5). DLL-based sessions require `-noBE` for singleplayer/LAN.
->
-> **In singleplayer/LAN:** Launch with `-noBE` to disable BattlEye for development and testing.
->
-> **Future:** A DLL-free pipeline (SQF + external bridge) is planned to eliminate this dependency entirely.
+> **BattlEye:** the extension DLL is not on BattlEye's allowlist (unchanged since v1.1.5). Use `-noBE` for singleplayer and LAN, or play on servers without BattlEye.
+
+The [user guide](docs/USER_GUIDE.md) has every step in detail, including tablets, test builds and troubleshooting.
 
 If you do not see the `!Workshop` folder in File Explorer, Windows is hiding it:
 
@@ -206,15 +205,15 @@ Multiple devices can connect simultaneously and will all show the same live view
 
 | Control | Action |
 |---------|--------|
-| **Scroll wheel** | Zoom in/out |
+| **Scroll wheel** / slider on the right | Zoom in/out |
 | **Click & drag** | Pan the map |
-| **Zoom slider** | Vertical slider on the left edge |
-| **MAP tab** | Toggle map layers (roads, contours, locations, groups, vehicles, units) and switch render style |
-| **ORBAT tab** | View Order of Battle — all groups and units organized by faction |
-| **Click a location** (sidebar) | Pan the map to that location |
-| **Click a group/unit** (ORBAT) | Pan the map to that group or unit |
+| **T** or middle-click (**SAVE TGT** on a tablet) | Store the map position as an I-TGT target |
+| **MAP tab** | Map style, map layers (units and vehicles are off at the start), Follow Active Player |
+| **LOCATIONS tab** | Click a place to go there |
+| **ORBAT tab** | Visible groups per side; click a group to go there |
+| **VISIBILITY** (right panel) | Shows which units the mission lets you see (after v1.2.1) |
 
-At low zoom levels, only group markers are shown. Zoom in past ~2× to see individual units and vehicles.
+More in the [user guide](docs/USER_GUIDE.md#using-the-map).
 
 ## Repository Structure
 
@@ -232,12 +231,6 @@ AthenaRemastered/
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
-## Next Release Preview
-
-Follow current work for the upcoming version here:
-
-- [v1.1.6 Preview](docs/v1.1.6-preview.md)
-
 ## Reporting Issues
 
 - **Bug reports** — Open an issue on [GitHub Issues](https://github.com/SgtFoose/AthenaRemastered/issues) using the Bug Report template
@@ -245,11 +238,7 @@ Follow current work for the upcoming version here:
 
 ## Troubleshooting
 
-- **Error:** `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll`
-- **Cause:** BattlEye blocks unregistered Arma extension DLLs. Athena v1.1.6 still requires a fresh allowlist approval for the shipped DLL build.
-- **Workaround (now):** Launch Arma with `-noBE` to disable BattlEye for LAN/singleplayer sessions.
-- **Planned (future):** Use the DLL-free architecture (SQF scheduled export + external bridge); no Arma extension dependency.
-- **Release gate:** See [docs/BATTLEYE_REGISTRATION_AND_RELEASE.md](docs/BATTLEYE_REGISTRATION_AND_RELEASE.md) for submission details and release process.
+See [Troubleshooting](docs/USER_GUIDE.md#troubleshooting) in the user guide. The most common cause is BattlEye: if the log says `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll`, start Arma with `-noBE`. Background for developers: [docs/BATTLEYE_REGISTRATION_AND_RELEASE.md](docs/BATTLEYE_REGISTRATION_AND_RELEASE.md).
 
 ## Tester Guide: RPT and Publish
 

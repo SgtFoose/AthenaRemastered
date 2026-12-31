@@ -4,6 +4,45 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — docs: user guide on GitHub + fog of war test build 1
+- Owner approved the commit and a test build, and asked for detailed, up-to-date user instructions on GitHub.
+- New `docs/USER_GUIDE.md`: install (Workshop / zip), start, tablets, first export, controls, fog of war, updating, test builds, troubleshooting, reporting. Controls checked against the code.
+- `README.md`: links to the guides at the top. Outdated parts fixed:
+  - "How It Works" described a DLL-free pipeline that does not exist
+  - BattlEye notes still named v1.1.6 / v1.2.0
+  - the zoom slider is on the right, and only groups in ORBAT are clickable
+  - the "Next Release Preview" still pointed to v1.1.6 (removed)
+- `.github/release-notes-fog-of-war-test-1.md`: notes for the test build (what's new, install, what to test, how to report).
+- GitHub issue #16 (opened 2026-12-30) asks for the same feature. It proposes the knowledge of the whole **side** at `knowsAbout >= 1.5`; this build uses the player's **group** at 0.5. To decide after the live test.
+- The active `gh` account on this laptop was not `SgtFoose`; every call uses the `SgtFoose` login explicitly.
+- Validation: all relative links and anchors in `README.md` and both guides resolve.
+
+### 2026-12-31 — Fog of war: configurable unit visibility (branch `feat/fog-of-war`)
+- **Request:** a Workshop player on EAST wants to see only the EAST and GUER units they are aware of, asks how `description.ext` hides sides, and suggests a fog of war mode via mission params, CBA or the web UI.
+- Checked against GitHub first (owner's question): the working tree equalled `main` `e2590cc`; only the local `main` pointer was 2 commits behind, now fast-forwarded.
+- **Findings in v1.2.1:**
+  - `ATH_showEast/Guer/Civ` only disabled the ORBAT tab (`serverSettings` is used in `Sidebar.tsx` only); the units stayed on the map
+  - the params were documented only in a comment in `sendSettings.sqf`
+  - the backend never dropped a unit the game stopped reporting, except on death
+- **Owner decisions:** `description.ext` + optional CBA, browser stays read-only; live and last known position both offered; default = own side always, other sides live when spotted (changes the map for all current users).
+- **SQF** (`@AthenaRemastered/addons/athena/`):
+  - new `Mission/getVisibilitySettings.sqf` (param → CBA/script variable → default), `Mission/filterVisible.sqf` (the filter), `initSettings.sqf` (CBA Addon Options, called by CBA through `Extended_PreInit_EventHandlers` in `config.cpp`)
+  - `monitorScope.sqf`: applies the filter, runs every 2 s instead of 5 s, resends changed settings; scope 64 is not filtered
+  - `getUpdates.sqf`, `getUnits.sqf`: last known position instead of live data for lost contacts
+  - `getVehicles.sqf`: hidden crew left out; `getGroups.sqf`: waypoints only for the own group and for sides with mode 0 (the plan only covered other sides; the own side follows the same rule, otherwise a waypoint reveals where a hidden friendly group is going)
+  - `handleFired.sqf`, `handleKilled.sqf`: nothing reported about units whose live position is hidden
+- **Backend:** `GameStateService.cs` removes units and vehicles missing for 3 frames, leaves out groups without visible members and units without a position, and shows "Unknown unit" for a victim it only knows by net id. `ServerSettings` extended (`GameState.cs`, `GameController.cs`); older addons that send 3 values still work.
+- **Frontend (AR-owned files, no core change):** `components/VisibilityStatus.tsx` in the right panel, `ArServerSettings` in `adapter/useAthenaHub.ts`, `App.tsx`.
+- **Docs:** new `docs/MISSION_SETTINGS.md`; updated `README.md`, `CHANGELOG.md` (Unreleased), `CLAUDE.md`, `.github/copilot-instructions.md`, `workshop_description.txt` (below the 8000-character limit; publish it only together with the new version).
+- No DLL change. Version number not bumped yet (suggested: 1.3.0).
+- **Validation on the dev laptop (no Arma here):**
+  - `dotnet build "Athena Remastered.sln" -c Release`: 0 warnings, 0 errors; `tsc -b` and `vite build` OK
+  - `eslint` on `App.tsx`, `adapter`, `components`: 2 `set-state-in-effect` errors in `App.tsx`, the same 2 as on `main`
+  - replayed `put` calls against a temporary server (port 5055, own cache folder): 11/11 checks passed (a unit survives 2 missed frames, is gone after 3 with its vehicle, group and laze, and returns when spotted again); `settings` with 3 and 7 values and the kill name checked over SignalR
+  - headless Edge screenshot: the VISIBILITY block shows the right text
+  - SQF: only a bracket/string balance check (31 files OK). **The SQF has not run in Arma yet.**
+- **To verify in game** (the Bohemia wiki blocks automated reading, so these rest on search summaries): `targetKnowledge` last-seen values, the `ATHENA_SPOTTED_MIN` threshold (0.5 is a starting value), whether distant own-side units count as known, multiplayer with another player as group leader, `disableRemoteSensors`, and a server with CBA but without Athena. Tuning aid: `ATHENA_DEBUG_VIS` → `ATHENA_VISDBG` lines in the RPT.
+
 ### 2026-11-22 — release: v1.2.1 published (GitHub + Steam Workshop)
 - PR #14 merged (`9d774cf`).
 - Signing: the first `.bisign` the owner brought (16:34) was the v1.2.0 signature, older than the v1.2.1 PBO (20:01), so it was caught by its timestamp. After re-signing: `.bisign` 20:15. PBO hash on the stick = the release build.
@@ -452,6 +491,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Backlog
 
+- [ ] Fog of war (2026-12-31, branch `feat/fog-of-war`): live test on the game PC, see "To verify in game" in its worklog entry. Then version bump, test build and release.
 - [x] Install the .NET 9 SDK on the dev machine (done 2026-11-22, 9.0.321).
 - [x] (2026-11-22, 1.2.1: events stamped with the device receive time) Safari vs Chrome sync drift on tablets. Projectile timing should not depend on the client clock: compute a server-clock offset or use server-relative times. Check SignalR reconnect/keep-alive behaviour on iOS Safari.
 - [x] Adopt the shared UI core from Web2 with an AR adapter (SignalR) and `appConfig` (`landmaskRowOrder: 'north-first'`) (branch `feat/adopt-shared-core`, pending the owner's live test).
