@@ -16,6 +16,12 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 - GitHub issue #16 (opened 2026-12-30) asks for the same feature. It proposes the knowledge of the whole **side** at `knowsAbout >= 1.5`; this build uses the player's **group** at 0.5. To decide after the live test.
 - The active `gh` account on this laptop was not `SgtFoose`; every call uses the `SgtFoose` login explicitly.
 - Validation: all relative links and anchors in `README.md` and both guides resolve.
+- **Test package** `C:\AthenaRemastered-test\fog-of-war-test-1\AthenaRemastered-fog-of-war-test-1.zip` (51.9 MB, SHA256 `1E6D1E1A…3C3D73`), built from `f66a0ec` with `publish.ps1` + `pack-pbo.ps1`:
+  - UI label `v1.2.1-test (f66a0ec)`, PBO 31 files, **unsigned** (the old `.bisign` is left out), DLL `3DE7F325…` unchanged
+  - first zip had `./` in front of every entry, which Explorer can show wrongly; rebuilt without it
+  - server started from the extracted zip: 11/11 replay checks passed, VISIBILITY block shown
+  - tracked `Server/wwwroot` restored after `publish.ps1`
+- Branch pushed; GitHub **draft** pre-release `fog-of-war-test-1` on `f66a0ec` with the zip. Not public until the owner publishes it. No Workshop update.
 
 ### 2026-12-31 — Fog of war: configurable unit visibility (branch `feat/fog-of-war`)
 - **Request:** a Workshop player on EAST wants to see only the EAST and GUER units they are aware of, asks how `description.ext` hides sides, and suggests a fog of war mode via mission params, CBA or the web UI.
