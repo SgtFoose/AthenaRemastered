@@ -4,6 +4,24 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2026-12-31 — wrap-up: one pull request for the fog of war
+
+- Owner wants to stop for today and merge. One pull request from `feat/last-known-fade` to `main`; it contains everything of #18 (`feat/fog-of-war`), so only this one has to be merged.
+- Backlog: Map Style Ground / Pilot extended with what the original Athena Desktop shows; the open fog of war tests and the README screenshot added.
+- The alt-tab test of test build 4 was not done; it is in the backlog.
+
+### 2026-12-31 — backend: pause measured live in Arma (test build 4)
+
+- Watched the game PC's server for 75 s (read-only, build `38b3373`) after the owner paused the mission with Esc. The mission stayed known and the map stayed.
+- **Finding:** frames kept coming during the pause, 18-19 per 5 s, the normal rate. So an Esc pause does **not** stop `EachFrame`, and the earlier suspicion that such a pause caused the lost mission is wrong. This run therefore did not exercise the new pause handling.
+- **Remaining suspects for the lost mission:** Arma without focus or minimised (alt-tab), or the server restarted during the mission; the browser keeps showing the old map data in both cases. Both are covered by the fix in the simulated tests, not yet seen in Arma.
+
+### 2026-12-31 — fog of war: fade measured live in Arma (test build 3)
+
+- The owner asked to watch along on the game PC's server over the LAN. Read-only: `GET /api/game/state` once per second for 40 s, and a screenshot of the page (`v1.2.1-test (ba71e94)`, Stratis, "last known position", memory time 30 s).
+- **Verified:** a lost CIV contact kept its position while `lastKnownAge` rose evenly from 0.08 to 0.99 in 27 s, and was gone a second later. An EAST contact in sight stayed at age 0. An EAST contact that had expired came back when it was spotted again.
+- **Test build 4 uploaded as a draft** (`fog-of-war-test-4` on `38b3373`, zip SHA256 `15D7E046…C85BD8`): 33 checks passed on the server from the extracted zip. The pause fix still has to be tested in Arma.
+
 ### 2026-12-31 — backend: recover a lost mission ("Connected to server - waiting for a mission")
 
 - **Symptom (owner, test build 3):** the browser stays on the welcome screen while the server console shows a steady stream of `updateunit` / `updatevehicle` / `updateend`. The sidebar still lists Stratis map data (2,635 road segments), so the server had known the mission and expired it.
@@ -600,7 +618,8 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Backlog
 
-- [ ] Fog of war (2026-12-31, branch `feat/fog-of-war`): live test on the game PC, see "To verify in game" in its worklog entry. Then version bump, test build and release.
+- [ ] Fog of war (2026-12-31): merge the pull request, then version bump (1.3.0 suggested), signed build and release. Still to test in Arma before the release: `description.ext`, multiplayer, the range modes, Arma in the background for more than 30 s, and a server restart during a mission.
+- [ ] Fog of war: new screenshot of the CBA menu for the README, with default values; the current one shows the four old switches.
 - [x] Install the .NET 9 SDK on the dev machine (done 2026-11-22, 9.0.321).
 - [x] (2026-11-22, 1.2.1: events stamped with the device receive time) Safari vs Chrome sync drift on tablets. Projectile timing should not depend on the client clock: compute a server-clock offset or use server-relative times. Check SignalR reconnect/keep-alive behaviour on iOS Safari.
 - [x] Adopt the shared UI core from Web2 with an AR adapter (SignalR) and `appConfig` (`landmaskRowOrder: 'north-first'`) (branch `feat/adopt-shared-core`, pending the owner's live test).
@@ -625,3 +644,7 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 - [ ] README/About in Web2's structure.
 - [ ] Rename AR's addon (CfgPatches `athena`, PBO prefix `\athena\`, `ATH_fnc_*`) so it can run next to Bus's Athena mod (Web2 users load both); guard `init.sqf` against a double start; document the conflict until then.
 - [ ] Map Style Ground / Pilot rework (shared core, implemented in Web2 and synced; owner request 2026-11-22): **Ground** = height map for ground troops, **Pilot** = black-and-white height map (dark = low, light = high) so pilots see peaks and valleys at a glance. 2D is fine as is.
+  - Asked again 2026-12-31: 2D is good, but Ground and Pilot make no sense as they are. Reference: Bus's original Athena Desktop, video frames from the owner (24 Jan 2017 on screen; 8:40, 8:59 and 9:02 of a 9:50 video, link not given). It has three Render Mode buttons: map, colour heights and greyscale heights.
+  - **Ground (8:40):** solid colour bands per height with hard edges: green for low land, yellow for higher ground; the button suggests red for the highest. Roads (light brown), buildings (blue-grey), place names, the grid and light blue sea stay readable on top.
+  - **Pilot (8:59, 9:02):** smooth greyscale without bands: near-black at sea level, white on the peaks. Thin light roads, dark green forest blocks, light blue sea with a darker edge along the coast.
+  - The modes are `heatmap1` and `heatmap2` in `src/core/`, so the work starts in Athena Web 2.
