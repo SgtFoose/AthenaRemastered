@@ -56,6 +56,8 @@ No external servers. No cloud. Everything stays on your machine or local network
 [*] [b]Start a mission[/b] — the map populates automatically!
 [/olist]
 
+[b]Forgot to start the server?[/b] A message in the game shows where [b]AthenaRemastered.Server.exe[/b] is on your PC. Start it, also during a mission, and the map connects by itself.
+
 [b]BattlEye:[/b] the extension DLL is not allowlisted. Start Arma with [b]-noBE[/b] (singleplayer / LAN / servers without BattlEye).
 
 [b]Do not combine with Bus's original Athena mod:[/b] load either [i]Athena - An Arma 2nd Screen Application[/i] (for Bus's Athena Desktop / Athena Web 2) or Athena Remastered, not both at the same time. They share an internal addon name and get in each other's way.
@@ -120,6 +122,13 @@ To see everything again: [b]ATH_visOthers = 0[/b]. Copy-paste examples: [url=htt
 
 [h1]Version History[/h1]
 
+[b]v1.3.1[/b] — January 2027
+[list]
+[*] No more lag when the Athena server is not running
+[*] A message in the game shows which program to start, with its full path
+[*] The map connects by itself when you start the server, also during a mission
+[/list]
+
 [b]v1.3.0[/b] — December 31, 2026
 [list]
 [*] Fog of war: other sides appear only when your side has spotted them. Choose a mode for your own side, the other sides, or each side separately
@@ -127,17 +136,6 @@ To see everything again: [b]ATH_visOthers = 0[/b]. Copy-paste examples: [url=htt
 [*] Settings in CBA Addon Options (CBA_A3 is optional) or description.ext
 [*] The map no longer disappears during a mission, and comes back after a server restart
 [*] Units removed by the mission no longer stay on the map
-[/list]
-
-[b]v1.2.1[/b] — November 22, 2026 (hotfix)
-[list]
-[*] Fixed: v1.2.0 did not start in missions
-[*] No more FPS loss: live updates at 4 per second instead of every frame
-[*] Exporting a large map no longer freezes the game
-[*] Tablets: projectile paths and the Fire Control panel show live; the map reconnects by itself after the screen was off
-[*] One Recent Shots entry per shot; crew labels show the real seat (D: / G: / C:)
-[*] M5 Sandstorm / artillery: follow-up shots use the real impact point and time of flight
-[*] Debug logging off by default
 [/list]
 
 Older versions: see the [url=https://github.com/SgtFoose/AthenaRemastered/blob/main/CHANGELOG.md]full changelog on GitHub[/url].

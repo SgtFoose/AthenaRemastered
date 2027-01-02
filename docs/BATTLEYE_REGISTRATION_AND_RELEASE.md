@@ -7,6 +7,10 @@ Every release so far uses this DLL. The work on a version without it became a se
 
 Use this document as a required gate for any release.
 
+**Current status:** not on the allowlist. The DLL of v1.1.5 (SHA256 `3DE7F325…1EE02`) was submitted in March 2026 without a confirmation so far. v1.3.1 ships a new DLL, which has not been submitted, so its releases are marked for `-noBE` use.
+
+For a new submission: since v1.3.1 the DLL starts one background thread of its own, which requests `http://127.0.0.1:5000/api/game/exportstatus` every 1 to 2 seconds to see whether the local server runs (`Extension/server_monitor.h`).
+
 ## Scope
 
 Apply the BattlEye registration process when any of the following changes:

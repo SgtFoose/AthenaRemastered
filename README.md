@@ -21,6 +21,26 @@
 
 ## Latest Release
 
+### [v1.3.1 — no more lag without the server](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.3.1) (2027-01-02)
+
+Forgot to start the server? Arma froze again and again until you did. Now the game stays smooth, and a message in the game tells you which program to start.
+
+**[Download v1.3.1](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.3.1)** · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3687225607)
+
+**Fixed**
+- No more lag in a mission while the Athena server is not running
+- Closing the server during a mission gives one short hitch of about 2 seconds at most, instead of constant lag
+- "Backend server connected!" now only appears when the server really answers
+
+**Added**
+- A message when the server is not running, with the full path of `AthenaRemastered.Server.exe` on your PC. It comes back every minute until the server runs.
+- Start the server at any time, also during a mission: the map connects by itself
+
+**Changed:** `AthenaServer_x64.dll` is new, so use the DLL and the addon from the same download. BattlEye still has to be off (`-noBE`).
+
+**Known limitations**
+- Tested in Arma in singleplayer, not in multiplayer yet
+
 ### [v1.3.0 — fog of war](https://github.com/SgtFoose/AthenaRemastered/releases/tag/v1.3.0) (2026-12-31)
 
 You decide which units appear on the map. Until now the map showed every unit in the mission; now you see your own side, and the others only when your side has spotted them. Hidden units are filtered inside Arma and never reach the server, so no browser or tablet can show them. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
@@ -332,7 +352,7 @@ The easiest way to get started:
 5. Launch Arma 3 with the mod enabled and BattlEye off (`-noBE`)
 6. Start a mission — the map will populate automatically
 
-> **BattlEye:** the extension DLL is not on BattlEye's allowlist (unchanged since v1.1.5). Use `-noBE` for singleplayer and LAN, or play on servers without BattlEye. See [Migration Status](#migration-status).
+> **BattlEye:** the extension DLL is not on BattlEye's allowlist (new in v1.3.1). Use `-noBE` for singleplayer and LAN, or play on servers without BattlEye. See [Migration Status](#migration-status).
 
 The [user guide](docs/USER_GUIDE.md) has every step in detail, including tablets, test builds and troubleshooting.
 

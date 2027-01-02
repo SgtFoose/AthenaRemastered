@@ -67,7 +67,7 @@ Everything stays on your PC and your local network. There is no cloud service an
 
 The browser shows a welcome screen until a mission is running. That is normal in the main menu and in the Eden editor; press **Play** in the editor to see the map.
 
-The order doesn't matter: Athena in Arma waits until the server is running.
+The order doesn't matter: Athena in Arma waits until the server is running. Since v1.3.1 the game tells you where the server program is if you forgot to start it, and it no longer lags while it waits.
 
 ## Phone or tablet
 
@@ -165,7 +165,8 @@ To go back, untick the test build in the Launcher and tick the Workshop version 
 | The server closes right away | Another Athena server may already be running on port 5000. Close it and try again. Details are in `Server\Logs\AthenaRemastered.latest-crash.log`. |
 | The map stays on the welcome screen | Start a mission. Check that the mod is ticked in the Launcher and that Arma was started with `-noBE`. |
 | The map disappears during a mission | In v1.2.1 and older: restart the mission. Since v1.3.0 the map stays. |
-| Arma says "Waiting for backend server" | Start `AthenaRemastered.Server.exe`. |
+| Arma says "The Athena server is not running" (older versions: "Waiting for backend server") | Start the program at the path in the message. The map connects by itself within a few seconds. |
+| Arma lags badly as soon as a mission starts | In v1.3.0 and older this happens when the server is not running: start `AthenaRemastered.Server.exe`. Fixed in v1.3.1. |
 | Arma says "Extension handshake failed", or the log says `BattlEye: Blocked loading of file ...\AthenaServer_x64.dll` | BattlEye is still on. Start Arma with `-noBE`. |
 | Nothing works although everything is running | Check that Bus's original Athena mod is **not** loaded at the same time. |
 | I don't see any enemies | Probably fog of war. Look at **VISIBILITY** in the right panel and see [Fog of war](#fog-of-war-which-units-you-see). |

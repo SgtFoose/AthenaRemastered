@@ -7,6 +7,24 @@ For each release, include a `### BattlEye Status` subsection with one of:
 - `Pending` (submitted, waiting on BattlEye)
 - `Not Submitted` (no submission yet)
 
+## [1.3.1] - 2027-01-02
+
+No more lag when the Athena server is not running.
+
+### Fixed
+- **Arma froze again and again when the server was not running.** The addon thought that it was connected and kept sending, and every attempt stopped the game for about 2 seconds. It now waits for the server without slowing down the game, and connects by itself as soon as the server runs.
+- Closing the server during a mission gives one short hitch of about 2 seconds at most, instead of constant lag. Start it again and the map comes back.
+- "Backend server connected!" now only appears when the server really answers
+
+### Added
+- A message in the game when the server is not running, with the full path of `AthenaRemastered.Server.exe`. It is repeated every minute until the server runs.
+
+### Changed
+- `AthenaServer_x64.dll` is new, for the first time since v1.1.5: a background thread checks whether the server runs, so the game never waits for that. Use the DLL and the addon from the same download.
+
+### BattlEye Status
+- Not Submitted: the DLL is new, so the file sent to BattlEye for v1.1.5 is no longer the one in use. Use `-noBE`, as before.
+
 ## [1.3.0] - 2026-12-31
 
 Fog of war: you decide which units appear on the map. Requested in [#16](https://github.com/SgtFoose/AthenaRemastered/issues/16).
