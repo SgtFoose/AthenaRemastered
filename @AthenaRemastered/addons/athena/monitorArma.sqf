@@ -21,6 +21,9 @@ _eachFrameID = addMissionEventHandler ["EachFrame",{
         // Throttle: leave until the next update is due. exitWith at the top level
         // of the handler code leaves the whole handler for this frame.
         if (diag_tickTime < ATH_nextUpdateTick) exitWith {};
+        // Server closed during the mission: collect nothing until it is back
+        // (monitorRequests.sqf watches the connection).
+        if !(missionNamespace getVariable ["ATH_serverUp", true]) exitWith {};
         ATH_nextUpdateTick = diag_tickTime + (missionNamespace getVariable ["ATHENA_UPDATE_INTERVAL", 0.25]);
 
         //send current time
@@ -35,6 +38,9 @@ _eachFrameID = addMissionEventHandler ["EachFrame",{
 
 //enter loop
 while { true } do {
+        //nothing to send to while the server is closed (see monitorRequests.sqf)
+        waitUntil { sleep 0.5; missionNamespace getVariable ["ATH_serverUp", true] };
+
         //collect groups
         [] call ATH_fnc_MissionGroups;
 

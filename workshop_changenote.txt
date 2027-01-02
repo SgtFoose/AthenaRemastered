@@ -1,27 +1,19 @@
-v1.3.0 - Fog of war: you decide which units appear on the map
+v1.3.1 - No more lag when the Athena server is not running
 
-IMPORTANT: the map looks different after this update. You see your whole own side, but other sides only when your side has spotted them. To see everything again: set "Show other sides" to "Always" in CBA Addon Options, or use ATH_visOthers = 0 in description.ext. Restart the server after the update (Server\AthenaRemastered.Server.exe).
-
-New
-- Choose when units appear, for your own side and for the others: always, when spotted (live or last known position), within a range, when spotted or within a range, or never
-- A mode per side: give WEST, EAST, GUER or CIV its own rule, for example CIV never
-- Last known position: a contact you lost stays where it was last seen and slowly fades out
-- Choose who has to spot the enemy (your whole side or only your group) and how easily a unit counts as spotted
-- Set it in CBA Addon Options or in your mission's description.ext. CBA_A3 is optional: you only need it for the menu in the game.
-- The VISIBILITY block in the browser shows which rules are active
-- Shots, kills and waypoints don't give away hidden units
+Forgot to start the server? Arma froze again and again until you did. Now the game stays smooth, and a message tells you which program to start. Restart the server after the update (Server\AthenaRemastered.Server.exe).
 
 Fixes
-- The map no longer disappears during a mission when the game sends nothing for more than 30 seconds
-- After a server restart during a mission, the map comes back by itself
-- ATH_showEast / ATH_showGuer / ATH_showCiv now really hide that side, not only its ORBAT tab
-- Units and vehicles removed by the mission no longer stay on the map
-- Captive or unconscious units keep the colour of their own side
-- Fire Control no longer lists soldiers who only fire a Katiba rifle
+- No more lag in a mission while the server is not running
+- Closing the server during a mission gives one short hitch of about 2 seconds at most, instead of constant lag
+- "Backend server connected!" now only appears when the server really answers
+
+New
+- A message in the game when the server is not running, with the full path of AthenaRemastered.Server.exe on your PC. It comes back every minute until you start the server.
+- Start the server at any time, also during a mission: the map connects by itself
 
 Note
-- Tested in singleplayer. Not tested yet: multiplayer, description.ext and the range modes. Please report what you find on GitHub.
+- Tested in singleplayer, not in multiplayer yet. Please report what you find on GitHub.
 - Do not load Bus's original "Athena - An Arma 2nd Screen Application" mod together with Athena Remastered. Both use the same internal name and get in each other's way.
 
 BattlEye
-- The extension DLL is unchanged and not allowlisted: use -noBE for singleplayer / LAN
+- The extension DLL is new in this version. It is not allowlisted, as before: use -noBE for singleplayer / LAN

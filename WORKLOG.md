@@ -4,6 +4,65 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2027-01-02 — v1.3.1: docs finished, commit and pull request
+
+- The owner asked to put v1.3.1 on GitHub.
+- `README.md` (Latest Release, BattlEye line), `.github/release-notes-template-v1.3.1.md` (new), `CHANGELOG.md` (date 2027-01-02), `CLAUDE.md` (current version).
+- Checked before the commit: author is SgtFoose, no secrets in the diff.
+- Still to do after the merge: release build, signing on the game PC, GitHub release, Workshop update.
+
+### 2027-01-02 — v1.3.1: Workshop texts prepared
+
+- `workshop_changenote.txt`: rewritten for v1.3.1 (goes into **Change note**).
+- `workshop_description.txt`: hint for a forgotten server under Quick Start; history now has v1.3.1 and v1.3.0, v1.2.1 is behind the CHANGELOG link. 7567 characters (Steam's limit: 8000), BBCode tags balanced.
+- The date in the history is "January 2027" because the release day is not known yet. Nothing published.
+
+### 2027-01-02 — v1.3.1: live test in Arma (test package 1, game PC)
+
+- **Step 1, mission without the server:** the message appears in the game (owner's photo). Title, text and line breaks are right, and the full path of `AthenaRemastered.Server.exe` in the test folder is shown, wrapped over three lines and readable.
+- **Step 2, server started during the same mission:** works (owner's photos). The addon connected by itself and showed "Loading map data for: Stratis". The browser (v1.3.1-test) says Connected, with 7 groups, 29 units, 3 vehicles and all map layers filled (2,635 road segments, 88,084 trees, 11,172 forest cells, 41 locations, 3,788 structures, 1,764 elevation cells).
+- **Step 3, server closed during the mission:** works. The owner reports that the message comes back and that there is no lag.
+- **Step 4, server started again during the same mission:** the owner reports that it reconnects by itself. Not reported separately: whether all units came back in the browser.
+- **Lag without the server (the reason for this fix):** the owner confirms that there was no lag in step 1 either.
+- **Step 5, normal order (server first, then Arma):** the owner reports that it works.
+- **Result:** all five steps passed in singleplayer. The DLL in the repo zip is the tested one (SHA256 `15D65457…9D8B`), and no code changed after the test build.
+- **Not tested:** multiplayer, and the path in the message for the Workshop folder (on the laptop the DLL returned the right path for a `!Workshop` folder).
+
+### 2027-01-02 — v1.3.1: does the server check affect Athena Web 2?
+
+- **Question (owner):** do the v1.3.1 changes get in the way of Athena Web 2, which has no DLL?
+- **Result: no conflict found in a normal setup.** No code changed in this repo or in Web2 for this check.
+  - Shared UI core: `Frontend/src/core` equals Web2's `ui/src/core` (`diff -rq`: only our `core-manifest.json` is extra). v1.3.1 does not touch it, so the one-way sync is unaffected.
+  - Ports: Web2's bridge uses 3000 (up to 3008 when taken) and connects to Bus's relay on 28800; our DLL only calls port 5000, and only when our mod is loaded.
+- **Validation (laptop, without Arma; Web2 bridge from source, new DLL, AR server with a separate map cache folder):**
+  - bridge on 3000, no AR server: the DLL says `down`, 200 puts in 0.01 ms, the bridge keeps answering;
+  - bridge on 3000 and AR server on 5000: a `put mission` reaches the AR server, both keep answering.
+- **Known edge case, not fixed:** the bridge also answers `/api/game/exportstatus` with a `"phase"`. If someone sets `WEB_PORT=5000` (or points our DLL at the bridge's port), the DLL takes the bridge for the AR server and reports `up` (tested on port 5090). Not a default of either app.
+- **Not tested:** our mod and Bus's mod loaded together. That was already unsupported (same addon name `athena`). Someone who plays with Web2 and leaves our mod on may now see "The Athena server is not running".
+
+### 2027-01-02 — v1.3.1: no lag when the server is not running (branch `fix/server-not-running`)
+
+- **Owner request:** Arma lags extremely when the player forgot to start the server EXE. Tell the player, including where the tool is, and don't lag until it runs.
+- **Cause:** `init.sqf` waited for the DLL's `ping`, which only returns the configured host and port and never contacts the server. It always succeeded, so all exports started, and every `put`/`get` blocked Arma's main thread until it failed.
+- **Measured on this laptop** (WinHTTP with the DLL's timeouts, nothing on port 5000): 2029 to 2108 ms per call. With a connect timeout of 100, 250 or 500 ms still 1883 to 2118 ms, so shorter timeouts are no solution.
+- **Decision by the owner:** change the DLL and build it on this laptop, although that ends the BattlEye submission of March 2026 (new hash). `-noBE` stays needed, as before.
+- **DLL:** new `Extension/server_monitor.h` (background check), `http_client.h` reports why a request failed, `dllmain.cpp` has the fast answer plus `status` and `serverpath`. `AthenaServer.rc` and `config.h` to 1.3.1 (the `.rc` still said 1.1.5).
+- **Addon:** `init.sqf` waits for `status`, new `serverHint.sqf` (`ATH_fnc_ServerHint`) shows the message with the path, `monitorArma.sqf` and `monitorRequests.sqf` pause and resume when the server closes and returns.
+- **Docs and version 1.3.1:** release checklist files, `CHANGELOG.md`, `CLAUDE.md`, `docs/USER_GUIDE.md`, `docs/BATTLEYE_REGISTRATION_AND_RELEASE.md`. README, release notes and Workshop texts follow after the test.
+- **Built** with Visual Studio 2022 Build Tools (MSVC 14.44), installed by the owner. DLL 291,840 bytes, SHA256 `15D65457979CCEB8564E40F7772718BD6D99074EC6B02707EDE9DB0FC5BE9D8B`; `@AthenaRemastered/AthenaServer_x64.zip` holds this file.
+- **Tested on this laptop without Arma** (all with `test_server_down.cpp`, own ports):
+  - No server: 200 `put` calls take 0.01 ms in total. The old DLL takes 2.05 to 2.08 s per call (average and worst of 3).
+  - Server started after 6 s: connected 0.9 s later (2.5 s in an earlier run). Server stopped: one call of 2.04 s, then no more blocking. Started again: connected 1.1 s later.
+  - Another program on the port that answers 200 to everything: stays "down". HTTP 500 on `put`: stays "up".
+  - Server hangs completely: three calls of about 8 s, then "down". **Known limit:** a server that still answers the check but hangs on `put` keeps blocking, as in older versions.
+  - `serverpath` is right with spaces, `!`, `&`, `(` and accents, and empty when the EXE is missing. Unloading the DLL does not crash.
+  - JSON of the old and new DLL is identical for 22 messages plus `ping`; a mission sent with `put` arrives in `/api/game/state`.
+- **Found by these tests and fixed:** the background check reset the failure counter, so a server that hung on `put` never counted towards "down".
+- Bracket check of all SQF files 0 errors, backend build and `tsc` clean.
+- **Test package** `C:\AthenaRemastered-test\v1.3.1-test-1` (unsigned PBO, SHA256 `BCFEF097…`). Built from the uncommitted branch, so the UI label ends in `-dirty`.
+- **Not verified:** everything in Arma itself: the lag, the message and its layout, connecting, and a server restart during a mission.
+- New test program `Extension/test/test_server_down.cpp`: call times without a server, server stop and restart, and equal JSON from the old and the new DLL.
+
 ### 2026-12-31 — release: v1.3.0 published (GitHub + Steam Workshop)
 
 - **Signature checked** on this laptop: `.bisign` 16:55 from the stick; its RSA signature matches the SHA-1 of this `athena.pbo`, and the key is the shipped `AthenaRemasteredKey.bikey`. Control: the old signature in the repo does not match.

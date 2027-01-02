@@ -47,7 +47,7 @@ Arma 3 SQF → C++ Extension (callExtension) → Backend REST (POST /api/game/pu
 
 - **BattlEye:** the custom `AthenaServer_x64.dll` is **not** BattlEye-approved. AR therefore runs only locally or on servers without BattlEye (`-noBE`). See `docs/BATTLEYE_REGISTRATION_AND_RELEASE.md`.
 - **Because of the DLL, AR can do more than Athena Web 2:** active lazes, projectile tracking, killed/fired events, server settings.
-- Current version: **v1.3.0** (2026-12-31). Workshop id `3687225607`.
+- Current version: **v1.3.1** (2027-01-02). Workshop id `3687225607`.
 
 ## Relationship with Athena Web 2 (Web2)
 
@@ -108,6 +108,11 @@ Arma launch: `-mod=@AthenaRemastered -filePatching -noBE`.
 **SignalR events:** `Frame`, `WorldInfo`, `Roads`, `Forests`, `Locations`, `Structures`, `Elevations`, `ServerSettings`, `ExportStatus`, `Fired`, `FiredImpact`, `Killed`.
 
 **Known DLL fixes already applied:** CRLF trim in `LoadConfig()`; `StripArmaStr()` in `json_builder.h`.
+
+**Server not running (since 1.3.1):** a failed HTTP call blocks Arma for about 2 s, whatever the connect timeout. `Extension/server_monitor.h` therefore checks the server on a background thread, and `put`/`get` return `ERR:SERVER_DOWN` (code 2) at once while it is down.
+- `callExtension ["status", []]` → `up`/`down` from memory, free to poll. `["serverpath", []]` → full path of the server EXE. `["ping", []]` only echoes the configured host and port; it does **not** contact the server.
+- `init.sqf` waits for `up`; `monitorRequests.sqf` keeps `ATH_serverUp` up to date during the mission; `serverHint.sqf` shows the message.
+- Build the DLL with Visual Studio 2022 Build Tools (C++ workload) and `Extension/CMakeLists.txt`; test it with `Extension/test/test_server_down.cpp`. The repo tracks the DLL as `@AthenaRemastered/AthenaServer_x64.zip`.
 
 **Visibility settings (fog of war)**: `ATH_visOwn`, `ATH_visOthers`, `ATH_visWest/East/Guer/Civ` (-1 = as others), `ATH_visSpottedBy`, `ATH_visThreshold`, `ATH_visRange`, `ATH_visMemory`, `ATH_showWest/East/Guer/Civ`; user guide in `docs/MISSION_SETTINGS.md`.
 - Order: mission param (`description.ext`) → missionNamespace variable (CBA Addon Options via `initSettings.sqf`, or a script) → default. Read by `Mission/getVisibilitySettings.sqf`.

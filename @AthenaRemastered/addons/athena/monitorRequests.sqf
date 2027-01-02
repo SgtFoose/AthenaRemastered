@@ -24,6 +24,10 @@ addMissionEventHandler ["ExtensionCallback", {
 //Polling loop: ask the extension for the next pending frontend request.
 //The extension synchronously queries GET /api/game/request and returns the result
 //as a SQF array string: ["command","clientId",[data...]]
+//
+//This loop also watches the connection for the whole addon: it polls every second, so
+//it notices first that the server was closed or started again. It keeps ATH_serverUp up
+//to date (read by monitorArma.sqf) and tells the player once per change.
 while {true} do {
         _response = "AthenaServer" callExtension ["get", ["request"]];
 
@@ -34,9 +38,29 @@ while {true} do {
                 //returnCode 0 = HTTP success, non-zero = backend unreachable/failed
                 private _rc = _response param [1, -999];
                 if !((_rc == 0) || {str _rc == "0"}) then {
-                        diag_log format ["Athena Queue: get request failed response=%1", _response];
+                        //"ERR:SERVER_DOWN" (code 2): the DLL knows that the server is not running.
+                        //Any other failure can be a short hiccup; the DLL decides when that is "down".
+                        if (_rc isEqualTo 2) then {
+                                if (ATH_serverUp) then {
+                                        ATH_serverUp = false;
+                                        diag_log "Athena Queue: server connection lost, updates paused";
+                                        [] call ATH_fnc_ServerHint;
+                                };
+                        } else {
+                                diag_log format ["Athena Queue: get request failed response=%1", _response];
+                        };
                         sleep 1;
                 } else {
+                        if (!ATH_serverUp) then {
+                                //A restarted server knows nothing: send the settings again (monitorScope.sqf
+                                //does that on its next pass). The server asks for the mission by itself.
+                                ATH_lastSentSettings = [];
+                                ATH_serverUp = true;
+                                diag_log "Athena Queue: server is back, updates resumed";
+                                systemChat "Athena: Backend server connected!";
+                                hint parseText "<t size='1.1' color='#00FF80'>Athena Remastered</t><br/>Backend server connected!";
+                        };
+
                         private _payload = _response select 0;
 
                         //empty payload means queue is currently empty
