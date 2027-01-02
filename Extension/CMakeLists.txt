@@ -14,6 +14,12 @@ add_library(AthenaServer_x64 SHARED
     AthenaServer.rc
 )
 
+# Extra calls for the test programs ("echo", "puttest"). Never release a DLL built with this.
+option(ATHENA_TEST_CALLS "Include the calls that only the tests use" OFF)
+if(ATHENA_TEST_CALLS)
+    target_compile_definitions(AthenaServer_x64 PRIVATE ATHENA_TEST_CALLS)
+endif()
+
 target_include_directories(AthenaServer_x64 PRIVATE .)
 target_link_libraries(AthenaServer_x64 PRIVATE winhttp kernel32)
 
@@ -29,4 +35,8 @@ if(MSVC)
     # Statically link the CRT — no MSVCP140.dll / VCRUNTIME140.dll needed at load time
     set_property(TARGET AthenaServer_x64 PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
     target_compile_options(AthenaServer_x64 PRIVATE /W3 /O2)
+    # /Brepro: no build time in the file, so the same source and compiler give the same
+    # DLL. Anyone can then check that the released file was built from this source.
+    target_compile_options(AthenaServer_x64 PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/Brepro>)
+    target_link_options(AthenaServer_x64 PRIVATE /Brepro)
 endif()

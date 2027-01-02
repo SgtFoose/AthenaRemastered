@@ -1,6 +1,7 @@
 # AthenaServer Extension Settings
 # Place this file next to AthenaServer_x64.dll in the mod folder
 
+# host: 127.0.0.1 = this PC. Server on another PC in your home: its IP address,
+# for example 192.168.1.20. Internet addresses and names are refused.
 host=127.0.0.1
 port=5000
-debug=false

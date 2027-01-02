@@ -13,6 +13,10 @@
  *   test_server_down.exe <dll> mission              wait for the server, send a mission
  *   test_server_down.exe <dll> unload               unload the DLL like freeExtension does
  *   test_server_down.exe <dll> echo                 JSON for a set of messages, to compare two DLLs
+ *   test_server_down.exe <dll> json                 check the JSON of difficult values
+ *   test_server_down.exe <dll> hosts                check which host settings are accepted
+ *
+ * echo and json need a DLL built with -DATHENA_TEST_CALLS=ON.
  *
  * The host and port come from AthenaServerSettings.txt next to the DLL, so a test can
  * use another port than a server that is already running.
@@ -25,7 +29,10 @@
 #include <string>
 #include <vector>
 
+#include "../local_host.h"
+
 typedef void (__stdcall *FnVersion)(char*, int);
+typedef void (__stdcall *FnSimple)(char*, int, const char*);
 typedef int  (__stdcall *FnArgs)(char*, int, const char*, const char**, int);
 
 static FnArgs g_call = nullptr;
@@ -63,8 +70,16 @@ int main(int argc, char* argv[]) {
 
     if (mode == "status") {
         Sleep(4000);  // longer than one failed check
-        const Result s = Call("status"), p = Call("serverpath");
-        printf("%s | status=%s rc=%d | serverpath=[%s]\n", name, s.out.c_str(), s.rc, p.out.c_str());
+        const Result s = Call("status"), p = Call("serverpath"), h = Call("put", { "\"healthcheck\"" });
+        printf("%s | status=%s rc=%d | serverpath=[%s] | ping=%s | put rc=%d %s\n", name, s.out.c_str(), s.rc,
+               p.out.c_str(), Call("ping").out.c_str(), h.rc, h.out.c_str());
+        // The single string call exists since DLL 2.0.0.
+        if (auto simple = (FnSimple)GetProcAddress(dll, "RVExtension")) {
+            char text[64] = {}, other[64] = "x";
+            simple(text, sizeof(text), "version");
+            simple(other, sizeof(other), "something else");
+            printf("RVExtension: version=[%s] other=[%s]\n", text, other);
+        }
     } else if (mode == "burst") {
         double total = 0, worst = 0;
         int    rc = 0;
@@ -127,6 +142,36 @@ int main(int argc, char* argv[]) {
         }
         const Result p = Call("ping");
         printf("%d %s\n", p.rc, p.out.c_str());
+    } else if (mode == "json") {
+        // value as Arma sends it, and how it must look in the JSON
+        const std::vector<std::pair<const char*, const char*>> values = {
+            { "0", "0" }, { "-0.5", "-0.5" }, { "1200.5", "1200.5" }, { "\"76561198000000000\"", "76561198000000000" },
+            { "\"1-1\"", "\"1-1\"" }, { "\"007\"", "\"007\"" }, { "\"-\"", "\"-\"" }, { "\".\"", "\".\"" },
+            { "\"1.\"", "\"1.\"" }, { "\"1.2.3\"", "\"1.2.3\"" }, { "\"\"", "\"\"" }, { "1e-005", "\"1e-005\"" },
+            { "\"a\x01" "b\"", "\"a\\u0001b\"" }, { "\"J\xC3\xB6rg\"", "\"J\xC3\xB6rg\"" }, { "\"a\\b\"", "\"a\\\\b\"" },
+        };
+        int wrong = 0;
+        for (const auto& v : values) {
+            const std::string want = std::string("{\"fn\":\"x\",\"args\":[") + v.second + "]}";
+            const std::string got  = Call("echo", { "\"x\"", v.first }).out;
+            if (got != want) { ++wrong; printf("WRONG %s: %s instead of %s\n", v.first, got.c_str(), want.c_str()); }
+        }
+        printf("json: %d values, %d wrong\n", (int)values.size(), wrong);
+    } else if (mode == "hosts") {
+        const std::vector<const char*> accepted = { "127.0.0.1", "localhost", "127.5.5.5", "10.0.0.1", "10.255.255.255",
+            "172.16.0.1", "172.31.255.254", "192.168.0.1", "192.168.178.20", "169.254.10.10" };
+        const std::vector<const char*> refused = { "", "8.8.8.8", "172.15.0.1", "172.32.0.1", "192.169.0.1", "11.0.0.1",
+            "0.0.0.0", "255.255.255.255", "100.64.0.1", "1.2.3", "127.1", "0x7f.0.0.1", "0177.0.0.1", "010.0.0.1", "2130706433",
+            "10.0.0.256", "10.0.0.1000", "10.0.0.1.", "10.0.0.1.5", "10..0.1", " 10.0.0.1", "10.0.0.1 ", "10.0.0.1:80", "10.0.0.1/x",
+            "10.0.0.1@8.8.8.8", "10.0.0.1.example.com", "example.com", "LOCALHOST", "localhost.example.com", "::1", "[::1]", "-10.0.0.1" };
+        int wrong = 0;
+        std::wstring address;
+        for (const char* h : accepted) if (!ResolveLocalHost(h, address)) { ++wrong; printf("WRONG: refused %s\n", h); }
+        for (const char* h : refused) {
+            address = L"unchanged";
+            if (ResolveLocalHost(h, address) || address != L"unchanged") { ++wrong; printf("WRONG: accepted %s\n", h); }
+        }
+        printf("hosts: %d accepted, %d refused, %d wrong\n", (int)accepted.size(), (int)refused.size(), wrong);
     } else {
         printf("unknown mode %s\n", mode.c_str());
         return 2;

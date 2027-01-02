@@ -112,6 +112,8 @@ Arma launch: `-mod=@AthenaRemastered -filePatching -noBE`.
 **Server not running (since 1.3.1):** a failed HTTP call blocks Arma for about 2 s, whatever the connect timeout. `Extension/server_monitor.h` therefore checks the server on a background thread, and `put`/`get` return `ERR:SERVER_DOWN` (code 2) at once while it is down.
 - `callExtension ["status", []]` → `up`/`down` from memory, free to poll. `["serverpath", []]` → full path of the server EXE. `["ping", []]` only echoes the configured host and port; it does **not** contact the server.
 - `init.sqf` waits for `up`; `monitorRequests.sqf` keeps `ATH_serverUp` up to date during the mission; `serverHint.sqf` shows the message.
+- A server that hangs: after 3 failed calls the DLL stays `down` for 30 s, doubling up to 5 min; closing the server ends the pause (DLL 2.0.0).
+- The DLL only accepts a host on this PC or a private IPv4 address (`Extension/local_host.h`), otherwise `status` returns `badhost` (code 3, DLL 2.0.0).
 - Build the DLL with Visual Studio 2022 Build Tools (C++ workload) and `Extension/CMakeLists.txt`; test it with `Extension/test/test_server_down.cpp`. The repo tracks the DLL as `@AthenaRemastered/AthenaServer_x64.zip`.
 
 **Visibility settings (fog of war)**: `ATH_visOwn`, `ATH_visOthers`, `ATH_visWest/East/Guer/Civ` (-1 = as others), `ATH_visSpottedBy`, `ATH_visThreshold`, `ATH_visRange`, `ATH_visMemory`, `ATH_showWest/East/Guer/Civ`; user guide in `docs/MISSION_SETTINGS.md`.
@@ -131,11 +133,11 @@ Arma launch: `-mod=@AthenaRemastered -filePatching -noBE`.
 
 ## Release checklist (every version bump)
 
-1. **Versions:** `Frontend/src/version.ts`, `Frontend/package.json`, `Backend/AthenaRemastered.Server.csproj` (`<Version>`), `Extension/config.h` (`ATHENA_VERSION`), `@AthenaRemastered/mod.cpp` (`version`, `versionStr`, `versionAr[]`), and a new `CHANGELOG.md` entry with a `### BattlEye Status` subsection.
+1. **Versions:** `Frontend/src/version.ts`, `Frontend/package.json`, `Backend/AthenaRemastered.Server.csproj` (`<Version>`), `@AthenaRemastered/mod.cpp` (`version`, `versionStr`, `versionAr[]`), and a new `CHANGELOG.md` entry with a `### BattlEye Status` subsection.
 2. **Build:** run `.\publish.ps1 -Release` for releases (builds the UI, publishes the server and copies the UI into the wwwroot targets). Sign the PBO if SQF changed.
    - Plain `.\publish.ps1` makes a **test build**. The UI then shows `v<version>-test (<git sha>[-dirty])`, with the build time on hover. Test builds handed to the owner are always test builds, and should be built from a committed tree (no `-dirty`).
    - `Frontend/vite.config.ts` and `Frontend/src/build-info.d.ts` are identical to Athena Web 2's.
-3. **BattlEye gate:** if `AthenaServer_x64.dll` changed, follow `docs/BATTLEYE_REGISTRATION_AND_RELEASE.md`.
+3. **DLL:** don't rebuild it for a release. It has its own version (`ATHENA_DLL_VERSION` in `Extension/config.h` and `AthenaServer.rc`), raised only when the DLL changes, because BattlEye approves one exact file (`docs/BATTLEYE_APPROVAL_PLAN.md`). **BattlEye gate:** if `AthenaServer_x64.dll` changed, follow `docs/BATTLEYE_REGISTRATION_AND_RELEASE.md`.
 4. **Publish:**
    - **Sign first:** DS Utils on the owner's game PC (key backup kept outside the repo). Click "Reset list" first, because DS Utils skips a second `athena.pbo` as a duplicate. Check that the `.bisign` timestamp is newer than the PBO.
    - **GitHub Release:** tag `vX.Y.Z` on `main`. Asset `AthenaRemastered-vX.Y.Z.zip` = the complete `@AthenaRemastered` folder with the signed PBO. Notes from `.github/release-notes-template-vX.Y.Z.md`. Compare the local SHA256 with the asset digest.

@@ -75,6 +75,7 @@ private _checkIntervalS = 1;
 private _reminderIntervalS = 60;
 private _nextReminder = 0; //diag_tickTime of the next reminder; 0 = show the first one at once
 private _warnedExtension = false;
+private _warnedHost = false;
 diag_log "Athena Init: starting handshake loop";
 while {!_serverReady} do {
 	_attempts = _attempts + 1;
@@ -92,6 +93,17 @@ while {!_serverReady} do {
 			if (_attempts > 3 && {diag_tickTime >= _nextReminder}) then {
 				_nextReminder = diag_tickTime + _reminderIntervalS;
 				[] call ATH_fnc_ServerHint;
+			};
+		};
+
+		//DLL 2.0.0 and later: AthenaServerSettings.txt points outside this PC and the home network.
+		//The setting is only read when Arma starts, so one message is enough.
+		case "badhost": {
+			if (!_warnedHost) then {
+				_warnedHost = true;
+				diag_log "Athena Init: the host in AthenaServerSettings.txt is not allowed";
+				systemChat "Athena: The host in AthenaServerSettings.txt is not allowed. Use an IP address on this PC or your home network, then restart Arma.";
+				hint parseText "<t size='1.1' color='#FF8800'>Athena Remastered</t><br/>The host in AthenaServerSettings.txt is not allowed.<br/>Use 127.0.0.1 (this PC) or the IP address of a PC in your home network, for example 192.168.1.20.<br/>Then restart Arma.";
 			};
 		};
 

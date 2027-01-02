@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdio>
 #include <string>
 #include <vector>
 #include <sstream>
@@ -21,7 +22,16 @@ inline std::string Escape(const std::string& s) {
             case '\n': out += "\\n";  break;
             case '\r': out += "\\r";  break;
             case '\t': out += "\\t";  break;
-            default:   out += c;      break;
+            default:
+                // JSON doesn't allow other control characters inside a string.
+                if (static_cast<unsigned char>(c) < 0x20) {
+                    char code[7];
+                    sprintf_s(code, "\\u%04x", static_cast<unsigned>(c));
+                    out += code;
+                } else {
+                    out += c;
+                }
+                break;
         }
     }
     return out;
@@ -33,6 +43,22 @@ inline std::string StripArmaStr(const std::string& s) {
     if (s.size() >= 2 && s.front() == '"' && s.back() == '"')
         return s.substr(1, s.size() - 2);
     return s;
+}
+
+/// True when the text is a number as JSON writes it: -?(0|[1-9]digits)(.digits)?
+/// Anything else, such as "1-1", "007" or "-", has to be sent as a string, otherwise the
+/// server refuses the whole message. Exponents (1e-005) are sent as a string, as before.
+inline bool IsNumber(const std::string& s) {
+    const auto digit = [&s](size_t i) { return i < s.size() && s[i] >= '0' && s[i] <= '9'; };
+    size_t i = (!s.empty() && s[0] == '-') ? 1 : 0;
+    if (!digit(i)) return false;
+    if (s[i] == '0') ++i;
+    else while (digit(i)) ++i;
+    if (i < s.size() && s[i] == '.') {
+        if (!digit(++i)) return false;
+        while (digit(i)) ++i;
+    }
+    return i == s.size();
 }
 
 // Build the JSON body for POST /api/game/put
@@ -47,10 +73,7 @@ inline std::string BuildPut(const std::string& fn,
         if (i) oss << ',';
         std::string val = StripArmaStr(args[i]);
         // Try numeric — if it parses cleanly, emit without quotes
-        bool isNum = !val.empty();
-        for (char c : val)
-            if (!isdigit(c) && c != '.' && c != '-') { isNum = false; break; }
-        if (isNum && !val.empty())
+        if (IsNumber(val))
             oss << val;
         else
             oss << '"' << Escape(val) << '"';
