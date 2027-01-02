@@ -28,6 +28,7 @@ class CfgFunctions {
                 postInit = 1;
                 file = "\athena\init.sqf";
             };
+            class ServerHint { file = "\athena\serverHint.sqf"; };
         };
         class Mission {
             file = "\athena\Mission";

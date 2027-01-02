@@ -62,53 +62,70 @@ player setVariable ["ATHENA_ENABLED", true, true];
 //sleep
 sleep 1;
 
-//wait for the Athena backend server to be reachable before starting any data flow.
-//Without this, callExtension HTTP calls block/timeout and freeze Arma's scheduler.
+//Wait until the Athena server is running before starting any data flow, and tell the
+//player where to find it. Until then nothing may be sent: before 1.3.1 this loop used
+//"ping", which succeeds without a server, so the exports started and every call froze
+//the game for about 2 seconds.
+//"status" answers from the DLL's memory (a background thread checks the server), so
+//polling it never makes the game wait.
 private _serverReady = false;
 private _attempts = 0;
+//Seconds between two checks, and between two reminders while the player has not started the server.
+private _checkIntervalS = 1;
+private _reminderIntervalS = 60;
+private _nextReminder = 0; //diag_tickTime of the next reminder; 0 = show the first one at once
+private _warnedExtension = false;
 diag_log "Athena Init: starting handshake loop";
 while {!_serverReady} do {
 	_attempts = _attempts + 1;
-	//Use ping here so we do not consume backend request-queue items before monitorRequests starts.
-	private _response = "AthenaServer" callExtension ["ping", []];
-	diag_log format ["Athena Init: handshake attempt=%1 pingResponse=%2", _attempts, _response];
-	private _rc = _response param [1, -999];
-	private _pingOk = ((_rc == 0) || {str _rc == "0"}) && {(_response param [0, ""]) != ""};
+	private _status = ("AthenaServer" callExtension ["status", []]) param [0, ""];
+	if (_attempts == 1) then { diag_log format ["Athena Init: server status=%1", _status]; };
 
-	//If ping is unavailable (older DLL), fall back to a lightweight PUT probe.
-	//This checks backend reachability without consuming request-queue items.
-	if (!_pingOk) then {
-		private _probe = "AthenaServer" callExtension ["put", ["healthcheck"]];
-		private _prc = _probe param [1, -999];
-		private _probeOk = (_prc == 0) || {str _prc == "0"};
-		diag_log format ["Athena Init: handshake fallback probe response=%1", _probe];
-		if (_probeOk) then {
+	switch (_status) do {
+		case "up": {
 			_serverReady = true;
-			diag_log "Athena Init: handshake succeeded via fallback probe";
+			diag_log format ["Athena Init: server is running (attempt %1)", _attempts];
+		};
+
+		case "down": {
+			//The DLL's first check can still be running: give it a moment before warning.
+			if (_attempts > 3 && {diag_tickTime >= _nextReminder}) then {
+				_nextReminder = diag_tickTime + _reminderIntervalS;
+				[] call ATH_fnc_ServerHint;
+			};
+		};
+
+		//No usable answer: an older DLL without "status", or the DLL did not load at all.
+		default {
+			private _ping = ("AthenaServer" callExtension ["ping", []]) param [0, ""];
+			if (_ping != "") then {
+				//Older DLL: the only real check is a request. It blocks the game while
+				//the server is down, so don't repeat it as often.
+				private _probe = "AthenaServer" callExtension ["put", ["healthcheck"]];
+				_serverReady = (_probe param [1, -999]) isEqualTo 0;
+				diag_log format ["Athena Init: DLL without status, probe response=%1", _probe];
+				if (!_serverReady) then {
+					[] call ATH_fnc_ServerHint;
+					sleep 30;
+				};
+			} else {
+				if (!_warnedExtension && {_attempts >= 5}) then {
+					_warnedExtension = true;
+					diag_log "Athena Init: the extension AthenaServer_x64.dll does not answer";
+					systemChat "Athena: Extension handshake still failing. If BattlEye is enabled, it may be blocking AthenaServer_x64.dll.";
+					hint parseText "<t size='1.1' color='#FF8800'>Athena Remastered</t><br/>Extension handshake failed.<br/>If BattlEye is enabled, it may be blocking AthenaServer_x64.dll.<br/>Check Arma RPT for: BattlEye: Blocked loading of file ...\\AthenaServer_x64.dll";
+				};
+			};
 		};
 	};
 
-	if (_pingOk) then {
-		_serverReady = true;
-		diag_log "Athena Init: handshake succeeded";
-	} else {
-		if (_attempts == 5) then {
-			systemChat "Athena: Extension handshake still failing. If BattlEye is enabled, it may be blocking AthenaServer_x64.dll.";
-			hint parseText "<t size='1.1' color='#FF8800'>Athena Remastered</t><br/>Extension handshake failed.<br/>If BattlEye is enabled, it may be blocking AthenaServer_x64.dll.<br/>Check Arma RPT for: BattlEye: Blocked loading of file ...\\AthenaServer_x64.dll";
-		};
-		if (_attempts == 1) then {
-			systemChat "Athena: Waiting for backend server (http://localhost:5000)...";
-			hint parseText "<t size='1.1' color='#FF8800'>Athena Remastered</t><br/>Waiting for backend server...<br/>Start the server and it will connect automatically.";
-		};
-		if (_attempts mod 10 == 0) then {
-			systemChat format ["Athena: Still waiting for backend server... (attempt %1)", _attempts];
-		};
-		sleep 2;
-	};
+	if (!_serverReady) then { sleep _checkIntervalS; };
 };
 
 systemChat "Athena: Backend server connected!";
 hint parseText "<t size='1.1' color='#00FF80'>Athena Remastered</t><br/>Backend server connected!";
+//read by monitorArma.sqf, kept up to date by monitorRequests.sqf
+ATH_serverUp = true;
 sleep 1;
 
 diag_log "Athena Init: calling ATH_fnc_Mission";

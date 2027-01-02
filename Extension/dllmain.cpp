@@ -4,9 +4,13 @@
  * Implements the Arma 3 callExtension interface:
  *   "AthenaServer" callExtension ["put",  [fn, arg0, arg1, ...]]
  *   "AthenaServer" callExtension ["get",  ["request"]]
+ *   "AthenaServer" callExtension ["status", []]      "up" (code 0) or "down" (code 1)
+ *   "AthenaServer" callExtension ["serverpath", []]  full path of the server EXE
  *
- * Both "put" and "get" are fully synchronous -- no background thread needed.
- * Update rate is ~1Hz so the few-ms HTTP overhead per call is acceptable.
+ * "put" and "get" are synchronous: they block Arma's main thread for the duration of
+ * one local HTTP request (a few ms). Without a server such a request takes about 2 s
+ * to fail, so a background thread (server_monitor.h) tracks whether the server runs,
+ * and put/get return ERR:SERVER_DOWN (code 2) at once while it doesn't (since 1.3.1).
  *
  * Build: MSVC x64, /MT, /std:c++17
  * Link:  winhttp.lib, kernel32.lib
@@ -22,11 +26,47 @@
 #include "config.h"
 #include "http_client.h"
 #include "json_builder.h"
+#include "server_monitor.h"
 
 static Config       g_cfg;
 static HttpClient*  g_httpPut      = nullptr;  // persistent — reused for all PUT calls (fast road export)
 static HttpClient*  g_httpGet      = nullptr;  // persistent — reused for all GET polls
+static ServerMonitor* g_monitor    = nullptr;  // background check whether the server is running
 static ArmaCallback g_armaCallback = nullptr;
+
+// Return codes of "put", "get" and "status" that the addon relies on (0 = success).
+static constexpr int kRcFailed     = 1;  // request failed / status "down"
+static constexpr int kRcServerDown = 2;  // not sent, because the server is not running
+
+// Location of the server EXE, relative to the mod folder that holds this DLL.
+static const wchar_t kServerExe[] = L"Server\\AthenaRemastered.Server.exe";
+
+/// Full path of the server EXE as UTF-8, or "" when it is not there (for example when
+/// the server runs on another PC). Uses the wide API: a Steam library or user folder
+/// can contain any character.
+static std::string FindServerExe() {
+    static constexpr DWORD kMaxLongPath = 32768;  // longest path Windows supports, in characters
+
+    HMODULE self = NULL;
+    GetModuleHandleExW(
+        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+        reinterpret_cast<LPCWSTR>(&FindServerExe), &self);
+    std::wstring path(kMaxLongPath, L'\0');
+    path.resize(GetModuleFileNameW(self, &path[0], kMaxLongPath));
+
+    const auto slash = path.find_last_of(L"\\/");
+    if (slash == std::wstring::npos) return "";
+    path = path.substr(0, slash + 1) + kServerExe;
+
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY)) return "";
+
+    const int size = WideCharToMultiByte(CP_UTF8, 0, path.c_str(), (int)path.size(), NULL, 0, NULL, NULL);
+    std::string utf8(size, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, path.c_str(), (int)path.size(), &utf8[0], size, NULL, NULL);
+    return utf8;
+}
 
 static void LoadConfig() {
     char dllPath[MAX_PATH] = {};
@@ -68,6 +108,10 @@ __declspec(dllexport) void __stdcall RVExtensionVersion(char* output, int output
     LoadConfig();
     g_httpPut = new HttpClient(g_cfg);   // persistent — reused for all PUT calls
     g_httpGet = new HttpClient(g_cfg);   // persistent — reused for all GET polls
+    if (!g_monitor) {
+        g_monitor = new ServerMonitor(g_cfg);  // lives until Arma exits
+        g_monitor->Start();
+    }
     strncpy_s(output, outputSize, "AthenaServer " ATHENA_VERSION, _TRUNCATE);
 }
 
@@ -87,7 +131,21 @@ __declspec(dllexport) int __stdcall RVExtensionArgs(
 
     std::string fn(function);
 
-    // "ping" — returns "host:port" so you can verify config was loaded correctly
+    // "status" — is the server running? Answers from memory, so it is safe to call often.
+    if (fn == "status") {
+        const bool up = g_monitor && g_monitor->IsUp();
+        strncpy_s(output, outputSize, up ? "up" : "down", _TRUNCATE);
+        return up ? 0 : kRcFailed;
+    }
+
+    // "serverpath" — where the player can find the server EXE ("" when it is not there)
+    if (fn == "serverpath") {
+        strncpy_s(output, outputSize, FindServerExe().c_str(), _TRUNCATE);
+        return 0;
+    }
+
+    // "ping" — returns "host:port" so you can verify config was loaded correctly.
+    // It does NOT contact the server; use "status" for that.
     if (fn == "ping") {
         std::string host;
         host.reserve(g_cfg.host.size());
@@ -118,7 +176,7 @@ __declspec(dllexport) int __stdcall RVExtensionArgs(
             subArgs.emplace_back(args[i] ? args[i] : "");
         std::string body = Json::BuildPut(subFn, subArgs);
         std::string postResponse;
-        bool postOk = g_httpPut->Post("/api/game/put", body, &postResponse);
+        bool postOk = g_httpPut->Post("/api/game/put", body, &postResponse) == HttpResult::Ok;
         // Get state immediately after
         std::string state;
         HttpClient httpGet(g_cfg);
@@ -128,8 +186,14 @@ __declspec(dllexport) int __stdcall RVExtensionArgs(
         return 0;
     }
 
+    // Don't touch the network while the server is down: that would freeze the game.
+    if ((fn == "put" || fn == "get") && g_monitor && !g_monitor->IsUp()) {
+        strncpy_s(output, outputSize, "ERR:SERVER_DOWN", _TRUNCATE);
+        return kRcServerDown;
+    }
+
     if (fn == "put") {
-        if (argCount < 1) return -1;
+        if (argCount < 1 || !g_httpPut) return -1;
         std::string subFn(args[0] ? args[0] : "");
         std::vector<std::string> subArgs;
         for (int i = 1; i < argCount; ++i)
@@ -137,14 +201,15 @@ __declspec(dllexport) int __stdcall RVExtensionArgs(
 
         std::string body = Json::BuildPut(subFn, subArgs);
         std::string postResp;
-        bool ok = g_httpPut->Post("/api/game/put", body, &postResp);
-        if (!ok) {
+        const HttpResult result = g_httpPut->Post("/api/game/put", body, &postResp);
+        const DWORD err = GetLastError();  // read before any other call can change it
+        g_monitor->ReportResult(result);
+        if (result != HttpResult::Ok) {
             // Return WinHTTP error so we can see it from Arma debug console
-            DWORD err = GetLastError();
             char buf[64];
             sprintf_s(buf, "ERR:POST_FAILED(%lu)", err);
             strncpy_s(output, outputSize, buf, _TRUNCATE);
-            return 1;
+            return kRcFailed;
         }
         return 0;
     }
@@ -152,12 +217,14 @@ __declspec(dllexport) int __stdcall RVExtensionArgs(
     if (fn == "get") {
         if (!g_httpGet) return -1;
         std::string body;
-        if (g_httpGet->Get("/api/game/request", body)) {
+        const HttpResult result = g_httpGet->Get("/api/game/request", body);
+        g_monitor->ReportResult(result);
+        if (result == HttpResult::Ok) {
             if (!body.empty() && body != "null")
                 strncpy_s(output, outputSize, body.c_str(), _TRUNCATE);
             return 0;  // HTTP succeeded (even if queue was empty)
         }
-        return 1;  // HTTP failed — server unreachable
+        return kRcFailed;  // HTTP failed — server unreachable
     }
 
     return -1;
