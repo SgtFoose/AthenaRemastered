@@ -4,6 +4,74 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2027-01-02 — extension: DLL 2.0.0 in Arma, test 6 (home network address)
+
+- Owner's test, server and Arma both on the game PC, `host` set to that PC's own home network address: works, no message, no lag. Reported in words, no screenshot; the exact address was not mentioned.
+- **Result:** tests 1 to 6 of DLL 2.0.0 passed (singleplayer, BattlEye off).
+- **Still not tested:** a server on a second PC, multiplayer.
+
+### 2027-01-02 — extension: DLL 2.0.0 in Arma, test 6 (home network address), changed
+
+- The plan was a server on a second PC (the laptop). Not possible: the server can only run on the owner's game PC. The page the owner saw there did not come from the laptop; no server ran on it.
+- **Changed test:** server and Arma both on the game PC, with `host` set to that PC's own home network address instead of `127.0.0.1`. This covers the address check and the connection in the DLL, not a real second PC or its firewall.
+- **Not tested:** a server on a second PC.
+
+### 2027-01-02 — extension: DLL 2.0.0 in Arma, test 5 (refused host)
+
+- Owner's test with `host=8.8.8.8` in `AthenaServerSettings.txt` and the server running on the same PC: the "host is not allowed" message appears, Arma does not connect, no lag. Reported in words, no screenshot.
+- **Next:** set the host back, then test a server on a second PC and multiplayer.
+
+### 2027-01-02 — extension: DLL 2.0.0 in Arma, test 4 (normal order)
+
+- Owner's test, server first, then Arma and a mission: works, no message, no lag. Reported in words, no screenshot; shots on the map were part of the test but not mentioned separately.
+- **Result:** the four basic Arma tests of DLL 2.0.0 passed (singleplayer, BattlEye off).
+- **Next:** a refused host in `AthenaServerSettings.txt`, then a server on a second PC and multiplayer.
+
+### 2027-01-02 — extension: DLL 2.0.0 in Arma, test 3 (server closed and restarted during the mission)
+
+- Owner's test, same mission: the message comes back after closing the server, Arma connects again by itself after the restart, no lag noticed. Reported in words, no screenshot.
+- **Next:** normal order, server first and then Arma and a mission.
+
+### 2027-01-02 — extension: DLL 2.0.0 in Arma, test 2 (server started during the mission)
+
+- Owner's test, same mission as test 1: Arma connects by itself, the map works in the browser, no lag. Reported in words, no screenshot.
+- **Next:** close the server during the mission and start it again.
+
+### 2027-01-02 — extension: DLL 2.0.0 in Arma, test 1 (no server)
+
+- Owner's test on the game PC, BattlEye off, test package `dll-2.0.0-test-1`, mission started without the server: the message appears with the correct path, no lag. Reported in words, no screenshot.
+- **Next:** start the server during the same mission.
+
+### 2027-01-02 — BattlEye: the DLL of March 2026 is still blocked
+
+- The owner started v1.3.0 (DLL `3DE7F325…`, submitted in March 2026) with BattlEye on: still blocked. Reported in words, no screenshot or RPT.
+- **Conclusion:** no silent approval. The new request stands on its own.
+- **Next:** test DLL 2.0.0 in Arma with BattlEye off (test package `dll-2.0.0-test-1`).
+
+### 2027-01-02 — extension: DLL 2.0.0 for the BattlEye request (branch `feat/extension-2.0`)
+
+- The owner asked to prepare the final DLL of `docs/BATTLEYE_APPROVAL_PLAN.md`. He chose: this PC and the home network.
+- **Changes:** `Extension/local_host.h` (new, accepts only loopback and private IPv4 addresses), `http_client.h` (no redirects, cookies or Windows login), `server_monitor.h` (pause after a hanging server), `json_builder.h` (only real numbers without quotes, control characters escaped), `dllmain.cpp` (`RVExtension`, wide paths, safe port, test calls only with `ATHENA_TEST_CALLS`), `config.h` / `AthenaServer.rc` (own version 2.0.0), `CMakeLists.txt` (`/Brepro`), `init.sqf` (message for a refused host), `AthenaServerSettings.txt` (explanation, `debug` removed: it did nothing).
+- **Validation without Arma:** 19 scenarios with `Extension/test/test_server_down.cpp`, all as expected:
+  - 200 puts without a server 0.01 ms; server start, stop and restart: connected again within 1 s, one slow call of 2.05 s when it stops
+  - server that hangs on `put`: 3 calls of 7.8 s, then 30 s without blocking, then one attempt (v1.3.1 kept blocking); a good server started during the pause is used at once
+  - `8.8.8.8` refused; 42 host settings checked, 0 wrong; port `abc` and `70000` fall back to 5000; redirect target got 0 requests
+  - JSON of 22 messages identical to v1.3.1; 15 difficult values correct; a mission reaches the real server
+  - two builds from different folders are identical: SHA256 `8FDBEC92…4610`, 297,472 bytes; imports only `WINHTTP.dll` and `KERNEL32.dll`
+  - SQF balance: 33 files, 0 errors
+- **Test package** `C:\AthenaRemastered-test\dll-2.0.0-test-1\`: v1.3.1 release with the new DLL, settings file and an unsigned PBO. Built from uncommitted source. The zip (SHA256 `F50C9CD7…407B`) is on the USB stick, equal by hash.
+- **Not tested:** anything in Arma with this DLL, a server on a second PC, multiplayer. The tracked `AthenaServer_x64.zip` still holds the DLL of v1.3.1.
+
+### 2027-01-02 — BattlEye: plan for a new approval request
+
+- The owner asked for a plan to get the DLL approved by BattlEye. New: `docs/BATTLEYE_APPROVAL_PLAN.md`. Nothing submitted, no code changed.
+- Checked: SITREP #00109, the BattlEye contact page and FAQ. The BI wiki refused our request (403); the owner sent screenshots of it. They confirm the route: upload the DLL, contact form, "Other requests", link in the message. The wiki says nothing about new versions, signing or a reply.
+- Found: the request of March 2026 has a dead source link (404) and claims that don't match the code (host is configurable, the DLL also fetches requests, version 1.1.5 against 1.1.4.0 in the file).
+- Checked in the v1.3.1 DLL: exports only the three `RVExtension*` functions, imports only `WINHTTP.dll` and `KERNEL32.dll`, contains no local paths, not code-signed.
+- Compared our DLL with the wiki examples (owner's screenshots): same interface, except that ours has no `RVExtension` (single string call). The addon doesn't use it; added to the plan for the final DLL.
+- Owner: BattlEye never replied to the request of March 2026. Decision: the final DLL may connect to this PC and the home network only.
+- **First step:** test v1.3.0 (the submitted DLL) with BattlEye on.
+
 ### 2027-01-02 — release: v1.3.1 published (GitHub + Steam Workshop)
 
 - **Signature checked** on the laptop: `.bisign` 13:20, PBO 13:11; the RSA signature matches this `athena.pbo`, and the key is the shipped `AthenaRemasteredKey.bikey`.

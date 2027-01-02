@@ -6,6 +6,11 @@
  *   "AthenaServer" callExtension ["get",  ["request"]]
  *   "AthenaServer" callExtension ["status", []]      "up" (code 0) or "down" (code 1)
  *   "AthenaServer" callExtension ["serverpath", []]  full path of the server EXE
+ *   "AthenaServer" callExtension "version"           version of this DLL
+ *
+ * What it does outside the game: HTTP requests to the Athena server on this PC or the
+ * home network (local_host.h refuses every other address), and reading
+ * AthenaServerSettings.txt from its own folder. Nothing else.
  *
  * "put" and "get" are synchronous: they block Arma's main thread for the duration of
  * one local HTTP request (a few ms). Without a server such a request takes about 2 s
@@ -26,6 +31,7 @@
 #include "config.h"
 #include "http_client.h"
 #include "json_builder.h"
+#include "local_host.h"
 #include "server_monitor.h"
 
 static Config       g_cfg;
@@ -37,27 +43,34 @@ static ArmaCallback g_armaCallback = nullptr;
 // Return codes of "put", "get" and "status" that the addon relies on (0 = success).
 static constexpr int kRcFailed     = 1;  // request failed / status "down"
 static constexpr int kRcServerDown = 2;  // not sent, because the server is not running
+static constexpr int kRcBadHost    = 3;  // the host setting is not on this PC or the home network
 
 // Location of the server EXE, relative to the mod folder that holds this DLL.
 static const wchar_t kServerExe[] = L"Server\\AthenaRemastered.Server.exe";
 
-/// Full path of the server EXE as UTF-8, or "" when it is not there (for example when
-/// the server runs on another PC). Uses the wide API: a Steam library or user folder
-/// can contain any character.
-static std::string FindServerExe() {
+/// Folder of this DLL with a backslash at the end, or "" when Windows doesn't tell.
+/// Uses the wide API: a Steam library or user folder can contain any character.
+static std::wstring ModuleFolder() {
     static constexpr DWORD kMaxLongPath = 32768;  // longest path Windows supports, in characters
 
     HMODULE self = NULL;
     GetModuleHandleExW(
         GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-        reinterpret_cast<LPCWSTR>(&FindServerExe), &self);
+        reinterpret_cast<LPCWSTR>(&ModuleFolder), &self);
     std::wstring path(kMaxLongPath, L'\0');
     path.resize(GetModuleFileNameW(self, &path[0], kMaxLongPath));
 
     const auto slash = path.find_last_of(L"\\/");
-    if (slash == std::wstring::npos) return "";
-    path = path.substr(0, slash + 1) + kServerExe;
+    return slash == std::wstring::npos ? L"" : path.substr(0, slash + 1);
+}
+
+/// Full path of the server EXE as UTF-8, or "" when it is not there (for example when
+/// the server runs on another PC).
+static std::string FindServerExe() {
+    std::wstring path = ModuleFolder();
+    if (path.empty()) return "";
+    path += kServerExe;
 
     const DWORD attributes = GetFileAttributesW(path.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY)) return "";
@@ -68,26 +81,16 @@ static std::string FindServerExe() {
     return utf8;
 }
 
+/// Reads host and port from AthenaServerSettings.txt next to the DLL. Without the file,
+/// or with an unusable port, the defaults of Config stay in place.
 static void LoadConfig() {
-    char dllPath[MAX_PATH] = {};
-    HMODULE hm = NULL;
-    GetModuleHandleExA(
-        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-        (LPCSTR)&LoadConfig, &hm);
-    GetModuleFileNameA(hm, dllPath, MAX_PATH);
-
-    std::string path(dllPath);
-    auto pos = path.find_last_of("\\/");
-    std::string dir = (pos != std::string::npos) ? path.substr(0, pos + 1) : "";
-
     auto trim = [](std::string s) {
         while (!s.empty() && (s.back() == '\r' || s.back() == '\n' || s.back() == ' '))
             s.pop_back();
         return s;
     };
 
-    std::ifstream f(dir + "AthenaServerSettings.txt");
+    std::ifstream f(ModuleFolder() + L"AthenaServerSettings.txt");
     std::string line;
     while (std::getline(f, line)) {
         line = trim(line);
@@ -96,9 +99,13 @@ static void LoadConfig() {
         if (eq == std::string::npos) continue;
         std::string key = trim(line.substr(0, eq));
         std::string val = trim(line.substr(eq + 1));
-        if (key == "host") g_cfg.host = std::wstring(val.begin(), val.end());
-        if (key == "port") g_cfg.port = std::stoi(val);
-        if (key == "debug") g_cfg.debug = (val == "true" || val == "1");
+        while (!val.empty() && val.front() == ' ') val.erase(0, 1);
+        if (key == "host") g_cfg.hostAllowed = ResolveLocalHost(val, g_cfg.host);
+        if (key == "port") {
+            // atoi returns 0 for text; std::stoi would throw and close the game.
+            const int port = atoi(val.c_str());
+            if (port > 0 && port <= 65535) g_cfg.port = port;
+        }
     }
 }
 
@@ -108,11 +115,18 @@ __declspec(dllexport) void __stdcall RVExtensionVersion(char* output, int output
     LoadConfig();
     g_httpPut = new HttpClient(g_cfg);   // persistent — reused for all PUT calls
     g_httpGet = new HttpClient(g_cfg);   // persistent — reused for all GET polls
-    if (!g_monitor) {
+    if (!g_monitor && g_cfg.hostAllowed) {
         g_monitor = new ServerMonitor(g_cfg);  // lives until Arma exits
         g_monitor->Start();
     }
-    strncpy_s(output, outputSize, "AthenaServer " ATHENA_VERSION, _TRUNCATE);
+    strncpy_s(output, outputSize, "AthenaServer " ATHENA_DLL_VERSION, _TRUNCATE);
+}
+
+/// The basic call with one string: "AthenaServer" callExtension "version". The addon only
+/// uses RVExtensionArgs; the examples on the BI wiki all have this one as well.
+__declspec(dllexport) void __stdcall RVExtension(char* output, int outputSize, const char* function) {
+    const bool version = function && strcmp(function, "version") == 0;
+    strncpy_s(output, outputSize, version ? "AthenaServer " ATHENA_DLL_VERSION : "", _TRUNCATE);
 }
 
 __declspec(dllexport) void __stdcall RVExtensionRegisterCallback(ArmaCallback cb) {
@@ -132,7 +146,12 @@ __declspec(dllexport) int __stdcall RVExtensionArgs(
     std::string fn(function);
 
     // "status" — is the server running? Answers from memory, so it is safe to call often.
+    // "badhost": the host setting was refused, so nothing will ever be sent.
     if (fn == "status") {
+        if (!g_cfg.hostAllowed) {
+            strncpy_s(output, outputSize, "badhost", _TRUNCATE);
+            return kRcBadHost;
+        }
         const bool up = g_monitor && g_monitor->IsUp();
         strncpy_s(output, outputSize, up ? "up" : "down", _TRUNCATE);
         return up ? 0 : kRcFailed;
@@ -155,6 +174,7 @@ __declspec(dllexport) int __stdcall RVExtensionArgs(
         return 0;
     }
 
+#ifdef ATHENA_TEST_CALLS  // only for the test programs, not in the released DLL
     // "echo" — returns the JSON body that "put" would send, without sending it
     if (fn == "echo") {
         if (argCount < 1) return -1;
@@ -186,10 +206,18 @@ __declspec(dllexport) int __stdcall RVExtensionArgs(
         return 0;
     }
 
-    // Don't touch the network while the server is down: that would freeze the game.
-    if ((fn == "put" || fn == "get") && g_monitor && !g_monitor->IsUp()) {
-        strncpy_s(output, outputSize, "ERR:SERVER_DOWN", _TRUNCATE);
-        return kRcServerDown;
+#endif
+
+    if (fn == "put" || fn == "get") {
+        if (!g_cfg.hostAllowed) {
+            strncpy_s(output, outputSize, "ERR:HOST_NOT_ALLOWED", _TRUNCATE);
+            return kRcBadHost;
+        }
+        // Don't touch the network while the server is down: that would freeze the game.
+        if (!g_monitor || !g_monitor->IsUp()) {
+            strncpy_s(output, outputSize, "ERR:SERVER_DOWN", _TRUNCATE);
+            return kRcServerDown;
+        }
     }
 
     if (fn == "put") {

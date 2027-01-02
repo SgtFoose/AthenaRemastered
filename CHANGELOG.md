@@ -7,6 +7,25 @@ For each release, include a `### BattlEye Status` subsection with one of:
 - `Pending` (submitted, waiting on BattlEye)
 - `Not Submitted` (no submission yet)
 
+## [Unreleased]
+
+A new extension DLL, meant to be submitted to BattlEye and then to stay the same for a long time.
+
+### Changed
+- `AthenaServer_x64.dll` has its own version number, 2.0.0, separate from the mod
+- **The DLL only connects to this PC or the home network.** `host` in `AthenaServerSettings.txt` must be `127.0.0.1`, `localhost` or a private IPv4 address such as `192.168.1.20`. Internet addresses, VPN addresses outside those ranges and computer names are refused, with a message in the game. Redirects are not followed.
+- The debug calls `echo` and `puttest` are no longer in the DLL
+- The same source and compiler now give exactly the same DLL
+
+### Fixed
+- A server that hangs could freeze the game again and again. After three attempts Athena now pauses, first 30 seconds and then longer, up to 5 minutes. It reconnects at once after the server is restarted.
+- An invalid port in `AthenaServerSettings.txt` could close Arma
+- Names such as `1-1` or `007` gave an invalid message, which the server refused
+- `AthenaServerSettings.txt` was not read when the folder name has characters that Windows can't show in its default language
+
+### BattlEye Status
+- Not Submitted
+
 ## [1.3.1] - 2027-01-02
 
 No more lag when the Athena server is not running.

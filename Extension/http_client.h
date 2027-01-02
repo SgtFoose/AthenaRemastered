@@ -5,7 +5,7 @@
 #include <sstream>
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Minimal WinHTTP helper — sends HTTP POST/GET to localhost.
+//  Minimal WinHTTP helper — sends HTTP POST/GET to the local server (local_host.h).
 //  No external dependencies; uses only Windows-built-in WinHTTP.
 //
 //  IMPORTANT: Session and connection handles are created ONCE on construction
@@ -82,6 +82,14 @@ private:
                                                 NULL, WINHTTP_NO_REFERER,
                                                 WINHTTP_DEFAULT_ACCEPT_TYPES, 0);
         if (!hRequest) return HttpResult::Failed;
+
+        // Stay with the configured server: a redirect could lead to another computer.
+        // Cookies and Windows logins are not used, so switch those off as well.
+        DWORD disable = WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_AUTHENTICATION;
+        if (!WinHttpSetOption(hRequest, WINHTTP_OPTION_DISABLE_FEATURE, &disable, sizeof(disable))) {
+            WinHttpCloseHandle(hRequest);
+            return HttpResult::Failed;
+        }
 
         LPCWSTR headers = method == L"POST"
             ? L"Content-Type: application/json\r\n"
