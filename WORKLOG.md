@@ -4,6 +4,25 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2027-01-02 — release: v1.3.1 published (GitHub + Steam Workshop)
+
+- **Signature checked** on the laptop: `.bisign` 13:20, PBO 13:11; the RSA signature matches this `athena.pbo`, and the key is the shipped `AthenaRemasteredKey.bikey`.
+- **GitHub Release v1.3.1** published, tag on `4bff343`, Latest. Asset `AthenaRemastered-v1.3.1.zip` 49.5 MB, SHA256 `F84380C33F5881686A37844DF8B50D3653FFAF2D8AC9C69A2A1C1894AF299E54`, equal to the asset digest and to a public download. 182 files, all equal to the package.
+- The zip script ended with exit 1 although the zip was good: it counted the entries again after closing the zip. Checked separately (182 entries, `unzip -t` OK) before the upload.
+- **Steam Workshop:** the public data shows the new description (equal to `workshop_description.txt`) and the v1.3.1 change note. The preview image is now an in-game screenshot with the "server is not running" message; asked the owner if that is intended.
+- **Still not tested:** multiplayer, and the path in the message for the Workshop folder in Arma.
+
+### 2027-01-02 — release: v1.3.1 merged, package built, draft release
+
+- The owner merged PR #24 (`4bff343`).
+- **Release package** built from `4bff343`: `C:\AthenaRemastered-test\AthenaRemastered-Workshop-v1.3.1\` (181 files, PBO not signed yet).
+  - All 33 files in `athena.pbo` are identical to the tested package; only packing timestamps differ. PBO SHA256 `467FCE19…7C62`, DLL `15D65457…9D8B` (the tested one).
+  - The packaged server starts (UI 200, export status answers); the UI says 1.3.1 without a test label.
+- **GitHub:** draft release `v1.3.1` with the notes from `.github/release-notes-template-v1.3.1.md`, target `4bff343`. Not public yet, no download attached. All links in the notes return 200.
+- Copied to the USB stick as `AthenaRemastered-Workshop-v1.3.1` with both Workshop texts; all 181 files equal by hash.
+- Signed by the owner with DS Utils on the stick: "1 file successfully signed" (photo). Not checked on the laptop yet.
+- **Steam Workshop** item 3687225607 updated by the owner with the Publisher: 64 bit, "all signed", 113.8 MB, "The item was successfully published" (photos).
+
 ### 2027-01-02 — v1.3.1: docs finished, commit and pull request
 
 - The owner asked to put v1.3.1 on GitHub.
