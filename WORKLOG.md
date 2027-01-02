@@ -4,6 +4,12 @@ Purpose: chronological record of every step, fix, investigation and decision in 
 
 ## Timeline
 
+### 2027-01-02 — extension: DLL 2.0.0 source to GitHub (pull request)
+
+- The owner approved: commit, push and a pull request from `feat/extension-2.0` to `main`. The DLL itself is not in the repo yet, and nothing was submitted to BattlEye.
+- **Validation:** DLL rebuilt from a clean export of commit `d79f8e2`: SHA256 `8FDBEC92…4610`, the same file as the one tested in Arma.
+- **Next:** after the merge, tag the source and make a pre-release with the DLL. Look into multiplayer before the request is sent.
+
 ### 2027-01-02 — extension: DLL 2.0.0 in Arma, test 6 (home network address)
 
 - Owner's test, server and Arma both on the game PC, `host` set to that PC's own home network address: works, no message, no lag. Reported in words, no screenshot; the exact address was not mentioned.
